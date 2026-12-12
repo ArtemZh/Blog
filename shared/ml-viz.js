@@ -7,7 +7,7 @@ const M = D.mc, S = M.summary, nf = new Intl.NumberFormat(LOC);
 if (D.specNames) M.spec.forEach(s => { s.name = D.specNames[s.name] || s.name; });
 const fmt = v => nf.format(Math.round(v));
 const k = v => Math.abs(v) >= 1000 ? (v/1000).toLocaleString(LOC,{maximumFractionDigits: Math.abs(v)>=10000?0:1}) + tr(" тис.", "k", " tys.") : fmt(v);
-const UF = {h: v => fmt(v) + tr(" год", " h", " godz."), zl: v => fmt(v) + " " + tr("зл","zł","zł"), pct: v => pct(v), n: v => k(v), mln: v => fmt(v) + tr(" млн зл", "m zł", " mln zł")};
+const UF = {h: v => fmt(v) + tr(" год", " h", " godz."), zl: v => fmt(v) + " " + tr("зл","zł","zł"), pct: v => pct(v), n: v => k(v), mln: v => fmt(v) + tr(" млн зл", "m zł", " mln zł"), mo: v => v.toLocaleString(LOC,{maximumFractionDigits:1, minimumFractionDigits:1}) + tr(" міс.", " months", " mies."), wk: v => v.toLocaleString(LOC,{maximumFractionDigits:1, minimumFractionDigits:1}) + tr(" тиж.", " weeks", " tyg.")};
 const pct = (v, d=1) => (v*100).toLocaleString(LOC,{maximumFractionDigits:d, minimumFractionDigits:d}) + tr(" %", "%", "%");
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tip = document.getElementById("mlTip");
@@ -167,6 +167,57 @@ const SP = M.spec.filter(s => s.n > 300);
   d3.select("#spec-bars").append("div").attr("class","ml-cap").html(tr("* звільнені від правила ¼ етату, але не від лімітів годин і грошей. Спеціальність призначена за першим званням; у CRL лікар може мати кілька. ", "* exempt from the ¼-FTE rule but not from the hours and pay limits. Specialty is assigned by the first title; in the CRL a doctor may have several. ", "* zwolnione z zasady ¼ etatu, ale nie z limitów godzin i pieniędzy. Specjalność przypisano według pierwszego tytułu; w CRL lekarz może mieć kilka. ") + tagA);
 })();
 
+/* ---------- 04 workarounds waterfall ---------- */
+(function(){
+  if (!S.n_exposed_nominal) return;
+  const rows = [
+    [S.n_exposed_nominal, tr("за буквою закону","by the letter of the law","według litery ustawy"), "full"],
+    [S.n_avoid_allowance, tr("− надбавки й посади","− allowances and posts","− dodatki i stanowiska"), "minus", S.n_exposed.p50],
+    [S.n_exposed, tr("зачеплені після надбавок","affected after allowances","objęci po dodatkach"), "full"],
+    [S.n_noncompliant_2028, tr("− не змінюють договорів (2028)","− keep contracts unchanged (2028)","− nie zmieniają umów (2028)"), "minus", S.n_exposed.p50 - S.n_noncompliant_2028.p50],
+    [S.n_changing_2028, tr("реально змінюють роботу","actually change their work","realnie zmieniają pracę"), "full"],
+  ];
+  const w = W("bypass"), nar = w < 500, rowH = nar ? 46 : 34, lm = nar ? 0 : Math.min(230, w * .42), h = rows.length * rowH + 8, by = nar ? 14 : 0;
+  const x = d3.scaleLinear().domain([0, S.n_exposed_nominal.p50 * 1.05]).range([lm, w - 60]);
+  const svg = d3.select("#bypass").append("svg").attr("width", w).attr("height", h);
+  rows.forEach(([q, lab, kind, start], i) => {
+    const y = i * rowH + 4 + by, x0 = kind === "minus" ? x(start) : x(0), x1 = kind === "minus" ? x(start + q.p50) : x(q.p50);
+    if (nar) svg.append("text").attr("x", 0).attr("y", y - 4).attr("font-size", 12).text(lab);
+    else svg.append("text").attr("x", lm - 8).attr("y", y + 17).attr("text-anchor","end").attr("font-size", 12).text(lab);
+    svg.append("rect").attr("x", x0).attr("y", y + 4).attr("width", Math.max(2, x1 - x0)).attr("height", nar ? 18 : rowH - 12).attr("rx", 3)
+      .attr("fill", kind === "minus" ? cssv("--q3") : cssv("--q6"))
+      .on("mousemove", e => showTip(e, `<b>${lab}</b><br>${k(q.p50)} (90 %: ${k(q.p5)} – ${k(q.p95)})`)).on("mouseleave", hideTip);
+    svg.append("text").attr("x", x1 + 6).attr("y", y + (nar ? 18 : 17)).attr("font-size", 12).attr("font-weight", 600).text(k(q.p50));
+  });
+})();
+
+/* ---------- 06·1 patients ---------- */
+(function(){
+  if (!S.wait_added_months_2028) return;
+  const T = [
+    [S.wait_added_months_2028, tr("довша черга на кінець 2028 (верхня оцінка)", "longer queue at the end of 2028 (upper estimate)", "dłuższa kolejka na koniec 2028 (górny szacunek)"), UF.mo, tagE],
+    [S.onco_delay_weeks, tr("додаткової затримки для онкологічного пацієнта", "extra delay for a cancer patient", "dodatkowego opóźnienia dla pacjenta onkologicznego"), UF.wk, tagA],
+    [S.onco_excess_deaths, tr("додаткових смертей від раку на річну когорту хворих", "extra cancer deaths per annual cohort of patients", "dodatkowych zgonów z powodu raka na roczną kohortę chorych"), k, `<span class="badge disp">${tr("гіпотеза","hypothesis","hipoteza")}</span>`],
+    [S.onco_extra_cost_mln, tr("на рік дорожче лікування запущеного раку", "a year in costlier treatment of advanced cancer", "rocznie droższego leczenia zaawansowanego raka"), UF.mln, `<span class="badge disp">${tr("гіпотеза","hypothesis","hipoteza")}</span>`],
+  ];
+  document.getElementById("pat-tiles").innerHTML = T.map(([q, lab, f, tag]) =>
+    `<div class="ml-tile"><div class="big">${f(q.p50)}</div><div class="rng">90 %: ${f(q.p5)} – ${f(q.p95)}</div><div class="lab">${lab} ${tag}</div></div>`).join("");
+  const so = M.sensitivity.onco_excess_deaths && M.sensitivity.onco_excess_deaths.sobol;
+  if (!so) return;
+  const PLx = Object.assign({population: tr("структура годин","hours structure","struktura godzin"), behaviour_model: tr("поведінкова модель","behaviour model","model zachowań"), hours_scope_all: tr("які години рахуються","which hours count","które godziny się liczą")}, D.paramLabels);
+  const pr = so.names.map((n, i) => [n, Math.max(0, so.S1[i])]).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const w = W("onco-sens"), nar = w < 500, rowH = nar ? 38 : 26, lm = nar ? 0 : Math.min(260, w * .48), h = pr.length * rowH + 10 + (nar ? 12 : 0);
+  const x = d3.scaleLinear().domain([0, Math.max(.5, pr[0][1])]).range([lm, w - 50]);
+  const svg = d3.select("#onco-sens").append("svg").attr("width", w).attr("height", h);
+  pr.forEach(([n, v], i) => { const y = i * rowH + 4 + (nar ? 12 : 0);
+    if (nar) svg.append("text").attr("x", 0).attr("y", y - 3).attr("font-size", 11.5).text(PLx[n] || n);
+    else svg.append("text").attr("x", lm - 8).attr("y", y + 14).attr("text-anchor","end").attr("font-size", 11.5).text(PLx[n] || n);
+    svg.append("rect").attr("x", lm).attr("y", y + 3).attr("width", Math.max(2, x(v) - lm)).attr("height", nar ? 14 : rowH - 10).attr("rx", 3).attr("fill", cssv("--q5"));
+    svg.append("text").attr("x", x(v) + 6).attr("y", y + 14).attr("font-size", 11.5).text(v.toLocaleString(LOC,{maximumFractionDigits:2, minimumFractionDigits:2}));
+  });
+  svg.append("text").attr("x", w - 4).attr("y", h - 2).attr("text-anchor","end").attr("font-size", 10.5).attr("fill", cssv("--ink2")).text("R² = " + so.r2.toLocaleString(LOC,{maximumFractionDigits:2}));
+})();
+
 /* ---------- 06 map ---------- */
 (function(){
   if (!D.geo) return;
@@ -174,11 +225,12 @@ const SP = M.spec.filter(s => s.n > 300);
   const MET = [
     ["loss", tr("Втрата годин NFZ, 2028","NFZ hours lost, 2028","Utrata godzin NFZ, 2028"), v => v.loss.p50, v => pct(v,1)],
     ["dens", tr("Мешканців на лікаря","Residents per doctor","Mieszkańców na lekarza"), v => v.pop_per_doc, v => fmt(v)],
-    ["fte", tr("Втрачені етати на 100 тис. мешканців","FTEs lost per 100k residents","Utracone etaty na 100 tys. mieszkańców"), v => v.loss.p50 * v.docs / v.pop * 1e5, v => v.toLocaleString(LOC,{maximumFractionDigits:1})],
+    ["wait", tr("Довша черга, тижнів (верхня оцінка)","Longer queue, weeks (upper estimate)","Dłuższa kolejka, tygodnie (górny szacunek)"), v => v.wait.p50 * 52 / 12, v => v.toLocaleString(LOC,{maximumFractionDigits:1, minimumFractionDigits:1})],
   ];
   const CAP = {
     loss: tr("Частка лікарських годин NFZ, що зникає у 2028 після заміни, медіана прогонів. Градієнт частково закладений припущенням «дефіцит лікарів → більше годин» (див. нижче).", "Share of doctors' NFZ hours lost in 2028 after replacement, median of runs. The gradient is partly built in by the assumption \"doctor shortage → more hours\" (see below).", "Udział godzin lekarskich NFZ traconych w 2028 po zastępstwach, mediana przebiegów. Gradient jest częściowo wbudowany założeniem „niedobór lekarzy → więcej godzin” (zob. niżej)."),
     dens: tr("Дані, а не модель: населення GUS 2025 на одного практикуючого лікаря CRL (воєводство — за місцем прописки лікаря).", "Data, not model: GUS 2025 population per practising doctor in the CRL (voivodeship = the doctor's registered residence).", "Dane, nie model: ludność GUS 2025 na jednego lekarza wykonującego zawód w CRL (województwo wg miejsca zameldowania lekarza)."),
+    wait: tr("Скільки тижнів додасться до черги до кінця 2028, якщо нічого не перебалансувати: втрата годин у воєводстві мінус пацієнти, що йдуть у приватне. Верхня оцінка за припущень (див. розділ 06·1).", "How many weeks the queue grows by the end of 2028 if nothing rebalances: hours lost in the voivodeship minus patients who go private. An upper estimate under assumptions (see section 06·1).", "Ile tygodni dojdzie do kolejki do końca 2028, jeśli nic się nie zrównoważy: utrata godzin w województwie minus pacjenci idący prywatnie. Górny szacunek przy założeniach (zob. rozdział 06·1)."),
     fte: tr("Що відчує пацієнт: втрата годин, помножена на кількість лікарів на мешканця. Там, де лікарів і так мало, ту саму частку втрати розподілено на менше лікарів, тож цей показник майже однаковий по всій країні; шкала тут від нуля, щоб не роздувати різницю в кілька відсотків. Рахуємо, ніби кожен лікар дає однакову кількість годин NFZ.", "What a patient feels: the share of hours lost times doctors per resident. Where doctors are already scarce, the same share is spread over fewer doctors, so this measure is almost the same across the country; the scale starts at zero here so as not to inflate a difference of a few percent. We assume every doctor provides the same NFZ hours.", "Co odczuje pacjent: udział utraconych godzin razy liczba lekarzy na mieszkańca. Tam, gdzie lekarzy i tak jest mało, ten sam udział rozkłada się na mniej lekarzy, więc ten wskaźnik jest prawie taki sam w całym kraju; skala zaczyna się tu od zera, by nie wyolbrzymiać różnicy kilku procent. Zakładamy, że każdy lekarz daje tyle samo godzin NFZ."),
   };
   const seg = document.getElementById("seg-map"), host = d3.select("#map");
@@ -188,7 +240,7 @@ const SP = M.spec.filter(s => s.n > 300);
     const w = W("map"), h = Math.round(w * (w < 500 ? 0.95 : 0.78));
     const proj = d3.geoIdentity().reflectY(true).fitExtent([[4, 4], [w - 4, h - 4]], D.geo);
     const path = d3.geoPath(proj);
-    const vals = M.voiv.map(val), col = d3.scaleQuantize().domain(key === "fte" ? [0, d3.max(vals)] : d3.extent(vals)).range(["--q2","--q3","--q4","--q5","--q6","--q7"].map(cssv));
+    const vals = M.voiv.map(val), col = d3.scaleQuantize().domain(d3.extent(vals)).range(["--q2","--q3","--q4","--q5","--q6","--q7"].map(cssv));
     const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", lab);
     D.geo.features.forEach(ft => { const v = byName[ft.properties.name]; if (!v) return;
       svg.append("path").attr("d", path(ft)).attr("fill", col(val(v))).attr("stroke", cssv("--surface") || "#fff").attr("stroke-width", 1.5)
@@ -229,21 +281,6 @@ function dotRange(el, rows, val, lab, fmtv, col){
 }
 dotRange("voiv", VV, r => r.loss, r => r.name, v => pct(v), cssv("--q6"));
 dotRange("voiv-dens", VV, r => r.pop_per_doc, r => r.name, v => fmt(v), cssv("--q4"));
-(function(){
-  const sp = M.spec.map((s,i)=>({s,i})).filter(o => o.s.n > 300), vv = M.voiv.map((v,j)=>({v,j}));
-  const cw = 34, rh = 20, m = {l: LM(sp.map(o=>o.s.name), 900, 12, .5), t: 118}, w = m.l + vv.length*cw + 10, h = m.t + sp.length*rh + 10;
-  const svg = d3.select("#heat").append("svg").attr("width", w).attr("height", h);
-  const vals = sp.flatMap(o => vv.map(p => M.sv[o.i][p.j]));
-  const col = d3.scaleQuantize().domain([0, d3.quantile(vals.slice().sort(d3.ascending), .97)]).range(["--q1","--q2","--q3","--q4","--q5","--q6","--q7"].map(cssv));
-  vv.forEach((p, j) => svg.append("text").attr("transform", `translate(${m.l + j*cw + cw/2 + 4},${m.t-6}) rotate(-60)`).attr("font-size", 11).text(p.v.name));
-  sp.forEach((o, i) => {
-    svg.append("text").attr("x", m.l-8).attr("y", m.t + i*rh + 14).attr("text-anchor","end").attr("font-size", 12).text(o.s.name);
-    vv.forEach((p, j) => { const v = M.sv[o.i][p.j];
-      svg.append("rect").attr("x", m.l + j*cw + 1).attr("y", m.t + i*rh + 1).attr("width", cw-2).attr("height", rh-2).attr("rx", 2).attr("fill", col(v))
-        .on("mousemove", e => showTip(e, `${o.s.name}<br>${p.v.name}: ${pct(v)}`)).on("mouseleave", hideTip); });
-  });
-  d3.select("#heat").append("div").attr("class","ml-cap").html(tr("Комірки з малою кількістю синтетичних лікарів шумні: дивіться на рядки й стовпці, а не на окремі клітинки. ", "Cells with few synthetic doctors are noisy: read rows and columns, not single cells. ", "Komórki z małą liczbą syntetycznych lekarzy są zaszumione: patrz na wiersze i kolumny, nie na pojedyncze komórki. ") + tagE);
-})();
 
 /* ---------- 07 money ---------- */
 (function(){
@@ -433,4 +470,221 @@ const PL = D.paramLabels;
   document.getElementById("method").innerHTML = D.method;
   document.getElementById("foot").textContent = tr(`Модель: Python, ${fmt(M.meta.n_runs)} прогонів × ${fmt(M.meta.n_agents)} синтетичних лікарів (масштаб ×${M.meta.scale.toFixed(2)}), seed ${M.meta.seed}, код ${M.meta.git}, дані ${M.meta.data_hash}. Зафіксовано 12.12.2026.`, `Model: Python, ${fmt(M.meta.n_runs)} runs × ${fmt(M.meta.n_agents)} synthetic doctors (scale ×${M.meta.scale.toFixed(2)}), seed ${M.meta.seed}, code ${M.meta.git}, data ${M.meta.data_hash}. Frozen on 12.12.2026.`, `Model: Python, ${fmt(M.meta.n_runs)} przebiegów × ${fmt(M.meta.n_agents)} syntetycznych lekarzy (skala ×${M.meta.scale.toFixed(2)}), seed ${M.meta.seed}, kod ${M.meta.git}, dane ${M.meta.data_hash}. Zamrożono 12.12.2026.`);
 })();
+
+/* ---------- 06·2 disease vs hours dashboard ---------- */
+(function(){
+  const DS = D.dash; if (!DS || !D.geo) return;
+  const NAMES = {
+    onco:   [tr("Рак","Cancer","Nowotwory"), tr("онкологія і гематологія","oncology and haematology","onkologia i hematologia")],
+    cardio: [tr("Серце й судини","Heart and vessels","Serce i naczynia"), tr("кардіологія","cardiology","kardiologia")],
+    ortho:  [tr("Кістки, суглоби, травми","Bones, joints, injuries","Kości, stawy, urazy"), tr("ортопедія","orthopaedics","ortopedia")],
+    psych:  [tr("Психічні розлади","Mental disorders","Zaburzenia psychiczne"), tr("психіатрія","psychiatry","psychiatria")],
+    paed:   [tr("Діти","Children","Dzieci"), tr("педіатрія","paediatrics","pediatria")],
+    neuro:  [tr("Нервова система й інсульт","Nervous system and stroke","Układ nerwowy i udar"), tr("неврологія","neurology","neurologia")],
+    diab:   [tr("Діабет і ендокринні хвороби","Diabetes and endocrine","Cukrzyca i choroby endokrynne"), tr("діабетологія, ендокринологія","diabetology, endocrinology","diabetologia, endokrynologia")],
+    resp:   [tr("Хронічні хвороби легень","Chronic lung disease","Przewlekłe choroby płuc"), tr("хвороби легень, внутрішні","pulmonology, internal medicine","choroby płuc, interna")],
+    digest: [tr("Травлення","Digestive system","Układ pokarmowy"), tr("хірургія, гастроентерологія","surgery, gastroenterology","chirurgia, gastroenterologia")],
+    uro:    [tr("Нирки й сечові шляхи","Kidneys and urinary tract","Nerki i drogi moczowe"), tr("урологія","urology","urologia")],
+    obgyn:  [tr("Вагітність і гінекологія","Pregnancy and gynaecology","Ciąża i ginekologia"), tr("акушерство й гінекологія","obstetrics and gynaecology","położnictwo i ginekologia")],
+    eye:    [tr("Очі","Eyes","Oczy"), tr("офтальмологія","ophthalmology","okulistyka")],
+    ent:    [tr("Вухо, горло, ніс","Ear, nose and throat","Ucho, gardło, nos"), tr("отоларингологія","otolaryngology","otorynolaryngologia")],
+    derm:   [tr("Шкіра","Skin","Skóra"), tr("дерматологія","dermatology","dermatologia")],
+    neonat: [tr("Новонароджені","Newborns","Noworodki"), tr("неонатологія","neonatology","neonatologia")],
+  };
+  const MODES = [["before", tr("До закону","Before the law","Przed ustawą")], ["after", "2028"], ["diff", tr("Зміна","Change","Zmiana")]];
+  const n1 = v => v.toLocaleString(LOC,{maximumFractionDigits:1, minimumFractionDigits:1});
+  const n2 = v => v.toLocaleString(LOC,{maximumFractionDigits:2, minimumFractionDigits:2});
+  const sp = v => (v > 0 ? "+" : "") + pct(v, 1);
+  const st = {pair: DS.pairs[0].id, met: null, mode: "before", v: null, sort: null};
+  const P = () => DS.pairs.find(p => p.id === st.pair);
+  const pop1000 = (r, x) => 1000 * x / r.pop;
+  // metrics: id, label, unit text, has modes, getter(row, mode) -> {v, lo, hi}, formatter, diverging centre
+  function metrics(p){
+    const m = [];
+    if (p.has_deaths) m.push({id:"gap", lab:tr("Розрив потреби","Need gap","Luka potrzeb"), modes:true, centre:1,
+      f:n2, unit:tr("індекс, Польща = 1","index, Poland = 1","indeks, Polska = 1"),
+      get:(r, md) => md === "before" ? {v:r.k8} : md === "after" ? {v:r.k9.p50, lo:r.k9.p5, hi:r.k9.p95} : {v:r.k9.p50 / r.k8 - 1},
+      df:sp});
+    m.push({id:"load", lab:tr("Навантаження","Workload","Obciążenie"), modes:true, f:n1,
+      unit: p.children ? tr("проліковані діти на 1000 год педіатрів","treated children per 1,000 paediatrician hours","leczone dzieci na 1000 godz. pediatrów") : tr("пацієнтів NFZ на 1000 год лікарів","NFZ patients per 1,000 doctor hours","pacjentów NFZ na 1000 godz. lekarzy"),
+      get:(r, md) => md === "before" ? {v:r.k5} : md === "after" ? {v:r.k6.p50, lo:r.k6.p5, hi:r.k6.p95} : {v:r.k7}, df:sp});
+    m.push({id:"dis", lab:tr("Хвороби","Disease","Choroby"), modes:false, f:n1,
+      unit: p.has_deaths ? tr("смертей на 100 тис. мешканців","deaths per 100,000 residents","zgonów na 100 tys. mieszkańców") + (p.deaths_year ? `, ${p.deaths_year}` : "")
+           : p.children ? tr("проліковані на педіатричних відділеннях на 1000 дітей","treated on paediatric wards per 1,000 children","leczeni na oddziałach pediatrycznych na 1000 dzieci")
+           : tr("пацієнтів NFZ на 1000 мешканців, 2025","NFZ patients per 1,000 residents, 2025","pacjentów NFZ na 1000 mieszkańców, 2025"),
+      get:r => ({v: p.has_deaths ? r.k2 : r.k1})});
+    m.push({id:"hours", lab:tr("Години","Hours","Godziny"), modes:true, f:v => fmt(v),
+      unit:(p.children ? tr("год лікарів NFZ на 1000 дітей на рік","NFZ doctor hours per 1,000 children a year","godz. lekarzy NFZ na 1000 dzieci rocznie") : tr("год лікарів NFZ на 1000 мешканців на рік","NFZ doctor hours per 1,000 residents a year","godz. lekarzy NFZ na 1000 mieszkańców rocznie")),
+      get:(r, md) => md === "before" ? {v:r.k4} : md === "after" ? {v:pop1000(r, r.hours28.p50), lo:pop1000(r, r.hours28.p5), hi:pop1000(r, r.hours28.p95)} : {v:-r.loss}, df:sp});
+    if (p.surg) m.push({id:"ops", lab:tr("Операції","Operations","Operacje"), modes:false, f:v => "−" + pct(v,1),
+      unit:tr("спад операційної спроможності у 2028","drop in operating capacity in 2028","spadek zdolności operacyjnej w 2028"), get:r => ({v:r.k12.value})});
+    return m;
+  }
+  const sel = document.getElementById("dash-pair"), segM = document.getElementById("dash-met"), segD = document.getElementById("dash-mode");
+  const groups = [[tr("Головні","Main","Główne"), DS.pairs.filter(p => p.main)], [tr("Інші","Other","Inne"), DS.pairs.filter(p => !p.main)]];
+  sel.innerHTML = groups.map(([g, ps]) => `<optgroup label="${g}">` + ps.map(p => `<option value="${p.id}">${NAMES[p.id][0]} — ${NAMES[p.id][1]}</option>`).join("") + "</optgroup>").join("");
+  sel.onchange = () => { st.pair = sel.value; st.met = null; st.v = null; draw(); };
+  const hl = v => document.querySelectorAll("#dash-fig [data-v]").forEach(el => el.classList.toggle("is-hl", el.dataset.v === v));
+  const pick = v => { st.v = v; draw(); };
+  function segButtons(host, items, cur, on){
+    host.innerHTML = ""; items.forEach(([id, lab, dis]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.disabled = !!dis;
+      b.setAttribute("aria-pressed", id === cur); b.onclick = () => on(id); host.appendChild(b); });
+  }
+  const errEl = document.querySelectorAll('[data-dash="err"]');
+  const VB = DS.meta.level_b_validation, mb = DS.meta.level_b_method;
+  if (VB && VB[mb]) errEl.forEach(el => el.textContent = tr(`у середньому ${n1(VB[mb].mean_rel_pct)} % від справжньої кількості у воєводстві (${VB[mb].n_pairs} спеціальностей)`, `on average ${n1(VB[mb].mean_rel_pct)}% of the true number in a voivodeship (${VB[mb].n_pairs} specialties)`, `średnio ${n1(VB[mb].mean_rel_pct)}% prawdziwej liczby w województwie (${VB[mb].n_pairs} specjalności)`));
+
+  function draw(){
+    const p = P(), MS = metrics(p);
+    if (!st.met || !MS.find(m => m.id === st.met)) st.met = MS[0].id;
+    const m = MS.find(x => x.id === st.met), md = m.modes ? st.mode : "before";
+    segButtons(segM, MS.map(x => [x.id, x.lab]), st.met, id => { st.met = id; draw(); });
+    segButtons(segD, MODES.map(([id, lab]) => [id, lab, !m.modes]), md, id => { st.mode = id; draw(); });
+    const rows = p.rows, val = r => m.get(r, md), F = md === "diff" ? m.df : m.f;
+    const vals = rows.map(r => val(r).v);
+    // choose default selected voivodeship: the one with the highest value
+    if (!st.v) st.v = rows.slice().sort((a, b) => val(b).v - val(a).v)[0].v;
+    // notes
+    const warn = [];
+    if (p.level === "B") warn.push(tr("Розподіл лікарів цієї спеціальності за воєводствами оцінений, а не взятий із реєстру.", "The split of these doctors by voivodeship is estimated, not taken from a register.", "Podział lekarzy tej specjalności na województwa jest szacowany, a nie wzięty z rejestru.") + " " + tagE);
+    if (p.private) warn.push(tr("Більшість таких прийомів — приватні; NFZ бачить лише частину хворих.", "Most such visits are private; the NFZ sees only some of the patients.", "Większość takich wizyt jest prywatna; NFZ widzi tylko część chorych."));
+    if (p.weak) warn.push(tr("Слабка зв'язка: ці хвороби ділять хірург, гастроентеролог і терапевт.", "Weak link: these diseases are shared by surgeons, gastroenterologists and internists.", "Słabe powiązanie: te choroby dzielą chirurg, gastroenterolog i internista."));
+    if (!p.has_deaths) warn.push(tr("Смертей від цих хвороб мало, тож розрив потреби не рахуємо; головний показник — навантаження.", "Deaths from these diseases are few, so we do not compute the need gap; the main measure is workload.", "Zgonów z powodu tych chorób jest mało, więc nie liczymy luki potrzeb; główny wskaźnik to obciążenie."));
+    document.getElementById("dash-note").innerHTML = warn.join(" ");
+    document.getElementById("dash-map-ttl").textContent = `${m.lab}${m.modes ? " · " + MODES.find(x => x[0] === md)[1] : ""}`;
+    // colour scale
+    let col;
+    const seq = ["--q1","--q2","--q3","--q4","--q5","--q6","--q7"].map(cssv);
+    if (m.centre && md !== "diff"){
+      const lo = Math.min(...vals), hi = Math.max(...vals), r = Math.max(Math.abs(Math.log(lo)), Math.abs(Math.log(hi)));
+      const blue = ["--q6","--q4","--q2"].map(cssv), warm = ["#f6d2b4","#eaa06a","#c9642a"];
+      col = d3.scaleQuantize().domain([-r, r]).range([...blue, cssv("--neutral") || "#d5d8de", ...warm]);
+      const c0 = col; col = v => c0(Math.log(v)); col.range = () => c0.range(); col.dom = [Math.exp(-r), Math.exp(r)];
+    } else {
+      const ext = d3.extent(vals); const q = d3.scaleQuantize().domain(ext[0] === ext[1] ? [ext[0] - 1, ext[1] + 1] : ext).range(md === "diff" && ext[1] <= 0 ? seq.slice().reverse() : seq);
+      col = v => q(v); col.range = () => q.range(); col.dom = ext;
+    }
+    const dark = c => { const i = col.range().indexOf(c); return m.centre && md !== "diff" ? (i === 0 || i === 6) : i >= 4; };
+    // map
+    const host = d3.select("#dash-map"); host.selectAll("*").remove();
+    const w = W("dash-map"), h = Math.round(w * (w < 500 ? 0.95 : 0.85));
+    const proj = d3.geoIdentity().reflectY(true).fitExtent([[4, 4], [w - 4, h - 4]], D.geo), path = d3.geoPath(proj);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", m.lab);
+    const byV = Object.fromEntries(rows.map(r => [r.v, r]));
+    D.geo.features.forEach(ft => { const r = byV[ft.properties.name]; if (!r) return;
+      svg.append("path").attr("d", path(ft)).attr("fill", col(val(r).v)).attr("data-v", r.v).attr("class", "dm-reg" + (r.v === st.v ? " is-sel" : ""))
+        .on("mousemove", e => { hl(r.v); showTip(e, tipHtml(r)); }).on("mouseleave", () => { hl(null); hideTip(); }).on("click", () => pick(r.v));
+    });
+    D.geo.features.forEach(ft => { const r = byV[ft.properties.name]; if (!r) return; const [cx, cy] = path.centroid(ft);
+      const c = col(val(r).v), t = svg.append("text").attr("x", cx).attr("y", cy).attr("text-anchor","middle").attr("font-size", w < 500 ? 10 : 11.5).attr("font-weight", 600).attr("pointer-events","none");
+      if (w >= 500) t.append("tspan").attr("x", cx).attr("dy", "-0.2em").attr("font-weight", 400).attr("font-size", 10).text(r.v);
+      t.append("tspan").attr("x", cx).attr("dy", w >= 500 ? "1.2em" : "0.35em").text(F(val(r).v));
+      t.style("fill", dark(c) ? "#fff" : cssv("--ink"));
+    });
+    document.getElementById("dash-leg").innerHTML = `<span>${m.unit}</span>` + col.range().map(c => `<span class="sw" style="background:${c}"></span>`).join("") + `<span class="rng">${F(col.dom[0])} – ${F(col.dom[1])}</span>`;
+    function tipHtml(r){
+      const lines = MS.map(x => { const xm = x.modes ? md : "before", g = x.get(r, xm), f = xm === "diff" ? x.df : x.f;
+        return `${x.lab}: <b>${f(g.v)}</b>${g.lo != null ? ` <span class="dm-q">(90%: ${f(g.lo)}–${f(g.hi)})</span>` : ""}`; });
+      return `<b>${r.v}</b><br>` + lines.join("<br>");
+    }
+    // ranking: dumbbell before -> after (if metric has modes and mode != diff), else bars
+    const rk = d3.select("#dash-rank"); rk.selectAll("*").remove();
+    const sorted = rows.slice().sort((a, b) => val(b).v - val(a).v);
+    const rw = W("dash-rank"), rowH = 22, lm = LM(sorted.map(r => r.v), rw, 12, .38), rh = sorted.length * rowH + 30;
+    const rs = rk.append("svg").attr("width", rw).attr("height", rh);
+    const dumb = m.modes && md === "after";
+    const allv = dumb ? sorted.flatMap(r => [m.get(r, "before").v, val(r).lo ?? val(r).v, val(r).hi ?? val(r).v]) : vals;
+    const ref = md === "diff" ? 0 : (m.centre ? 1 : (st.met === "load" ? p.poland.k5 : st.met === "hours" ? p.poland.k4 : st.met === "dis" ? (p.has_deaths ? p.poland.k2 : p.poland.k1) : null));
+    let x0 = Math.min(...allv, ref ?? Infinity), x1 = Math.max(...allv, ref ?? -Infinity);
+    if (md !== "diff" && !m.centre) x0 = Math.min(0, x0);
+    const x = d3.scaleLinear().domain([x0, x1]).nice().range([lm, rw - 46]);
+    rs.append("g").attr("class","ax").attr("transform", `translate(0,${rh - 22})`).call(d3.axisBottom(x).ticks(rw < 420 ? 3 : 5).tickFormat(F));
+    if (ref != null){ rs.append("line").attr("x1", x(ref)).attr("x2", x(ref)).attr("y1", 2).attr("y2", rh - 22).attr("stroke", cssv("--ink-3")).attr("stroke-dasharray", "3 3");
+      rs.append("text").attr("x", x(ref) + 3).attr("y", 10).attr("font-size", 10).attr("fill", cssv("--ink-3")).text(md === "diff" ? "0" : tr("Польща","Poland","Polska")); }
+    sorted.forEach((r, i) => { const y = 6 + i * rowH, g = rs.append("g").attr("data-v", r.v).attr("class", "dm-row" + (r.v === st.v ? " is-sel" : "")).style("cursor","pointer")
+        .on("mousemove", e => { hl(r.v); showTip(e, tipHtml(r)); }).on("mouseleave", () => { hl(null); hideTip(); }).on("click", () => pick(r.v));
+      g.append("rect").attr("class","bg").attr("x", 0).attr("y", y - 3).attr("width", rw).attr("height", rowH).attr("fill", "transparent");
+      g.append("text").attr("x", lm - 8).attr("y", y + 11).attr("text-anchor","end").attr("font-size", 12).text(fit(r.v, lm - 18));
+      const v = val(r);
+      if (dumb){ const b = m.get(r, "before").v;
+        if (v.lo != null) g.append("line").attr("x1", x(v.lo)).attr("x2", x(v.hi)).attr("y1", y + 7).attr("y2", y + 7).attr("stroke", cssv("--q3")).attr("stroke-width", 6).attr("stroke-linecap","round");
+        g.append("line").attr("x1", x(b)).attr("x2", x(v.v)).attr("y1", y + 7).attr("y2", y + 7).attr("stroke", cssv("--ink-3")).attr("stroke-width", 1.5);
+        g.append("circle").attr("cx", x(b)).attr("cy", y + 7).attr("r", 4.5).attr("fill", cssv("--ground")).attr("stroke", cssv("--q6")).attr("stroke-width", 2);
+        g.append("circle").attr("cx", x(v.v)).attr("cy", y + 7).attr("r", 5).attr("fill", cssv("--q6"));
+      } else {
+        const a = x(Math.max(x0, md === "diff" || m.centre ? Math.min(ref ?? 0, v.v) : 0)), bb = x(md === "diff" || m.centre ? Math.max(ref ?? 0, v.v) : v.v);
+        g.append("rect").attr("x", Math.min(a, bb)).attr("y", y + 1).attr("width", Math.max(2, Math.abs(bb - a))).attr("height", 12).attr("rx", 3).attr("fill", col(v.v));
+      }
+      g.append("text").attr("x", rw - 2).attr("y", y + 11).attr("text-anchor","end").attr("font-size", 11.5).attr("font-variant-numeric","tabular-nums").text(F(v.v));
+    });
+    document.getElementById("dash-rank-sub").innerHTML = dumb ? tr("○ до закону → ● 2028, смуга — 90 % інтервал", "○ before the law → ● 2028, band = 90% interval", "○ przed ustawą → ● 2028, pas = przedział 90%") : m.unit;
+    // scatter: hours per 1000 (x) vs disease (y)
+    const sc = d3.select("#dash-sc"); sc.selectAll("*").remove();
+    const sw = W("dash-sc"), sh = Math.round(Math.min(360, sw * 0.8)), mg = {l: 46, r: 10, t: 10, b: 34};
+    const yv = r => p.has_deaths ? r.k2 : r.k1, xb = r => r.k4, xa = r => pop1000(r, r.hours28.p50);
+    const after = m.modes && md !== "before";
+    const xs = d3.scaleLinear().domain([0, d3.max(rows, xb) * 1.08]).nice().range([mg.l, sw - mg.r]);
+    const ys = d3.scaleLinear().domain([0, d3.max(rows, yv) * 1.1]).nice().range([sh - mg.b, mg.t]);
+    const rr = d3.scaleSqrt().domain([0, d3.max(rows, r => r.pop)]).range([0, 13]);
+    const ss = sc.append("svg").attr("width", sw).attr("height", sh);
+    ss.append("g").attr("class","ax").attr("transform", `translate(0,${sh - mg.b})`).call(d3.axisBottom(xs).ticks(sw < 420 ? 3 : 5).tickFormat(v => fmt(v)));
+    ss.append("g").attr("class","ax").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(ys).ticks(5).tickFormat(v => fmt(v)));
+    const plY = p.has_deaths ? p.poland.k2 : p.poland.k1, slope = plY / p.poland.k4, xm = xs.domain()[1];
+    ss.append("line").attr("x1", xs(0)).attr("y1", ys(0)).attr("x2", xs(Math.min(xm, ys.domain()[1] / slope))).attr("y2", ys(Math.min(xm * slope, ys.domain()[1]))).attr("stroke", cssv("--ink-3")).attr("stroke-dasharray", "4 3");
+    ss.append("text").attr("x", mg.l + 6).attr("y", mg.t + 10).attr("font-size", 10.5).attr("fill", cssv("--ink-3")).text(tr("↖ хвороб більше, ніж годин","↖ more disease than hours","↖ więcej chorób niż godzin"));
+    ss.append("text").attr("x", sw - mg.r).attr("y", sh - 4).attr("text-anchor","end").attr("font-size", 10.5).attr("fill", cssv("--ink-3")).text(metrics(p).find(z => z.id === "hours").unit);
+    rows.forEach(r => { const g = ss.append("g").attr("data-v", r.v).attr("class", "dm-pt" + (r.v === st.v ? " is-sel" : "")).style("cursor","pointer")
+        .on("mousemove", e => { hl(r.v); showTip(e, tipHtml(r)); }).on("mouseleave", () => { hl(null); hideTip(); }).on("click", () => pick(r.v));
+      if (after) g.append("line").attr("x1", xs(xb(r))).attr("x2", xs(xa(r))).attr("y1", ys(yv(r))).attr("y2", ys(yv(r))).attr("stroke", cssv("--ink-3")).attr("stroke-width", 1.2);
+      g.append("circle").attr("cx", xs(after ? xa(r) : xb(r))).attr("cy", ys(yv(r))).attr("r", Math.max(4, rr(r.pop))).attr("fill", cssv("--q5")).attr("fill-opacity", .55).attr("stroke", cssv("--ground")).attr("stroke-width", 2);
+    });
+    document.getElementById("dash-sc-sub").textContent = (p.has_deaths ? tr("Смертей на 100 тис.","Deaths per 100,000","Zgonów na 100 tys.") : p.children ? tr("Проліковані діти на 1000","Treated children per 1,000","Leczone dzieci na 1000") : tr("Пацієнтів NFZ на 1000","NFZ patients per 1,000","Pacjentów NFZ na 1000")) + " · " + tr("розмір — населення; лінія — співвідношення по Польщі","size = population; line = Polish ratio","rozmiar — ludność; linia — proporcja dla Polski") + (after ? tr("; лінія від точки — утрата годин до 2028",", line from the dot = hours lost by 2028","; kreska od punktu — utrata godzin do 2028") : "");
+    // card
+    const r = byV[st.v], fl = r.flags;
+    document.getElementById("dash-card-ttl").textContent = r.v;
+    const cell = (lab, v, tag) => `<div><dt>${lab}</dt><dd>${v} ${tag || ""}</dd></div>`;
+    let html = "<dl>";
+    html += cell(p.children ? tr("Діти 0–17","Children 0–17","Dzieci 0–17") : tr("Населення","Population","Ludność"), fmt(r.pop), tagF);
+    html += cell(p.children ? tr("Проліковані на педіатричних відділеннях","Treated on paediatric wards","Leczeni na oddziałach pediatrycznych") : tr("Пацієнти NFZ, 2025 (по закладах)","NFZ patients, 2025 (by provider)","Pacjenci NFZ, 2025 (po placówkach)"), fmt(r.patients), tagF);
+    if (r.deaths != null) html += cell(tr("Смерті","Deaths","Zgony") + ` ${p.deaths_year}`, `${fmt(r.deaths)} · ${n1(r.k2)} ${tr("на 100 тис.","per 100k","na 100 tys.")}`, tagF);
+    if (r.cases != null) html += cell(tr("Нові випадки раку, 2023","New cancer cases, 2023","Nowe zachorowania, 2023"), `${fmt(r.cases)} · ${n1(r.k3)} ${tr("на 100 тис.","per 100k","na 100 tys.")}`, tagF);
+    if (r.hosp != null) html += cell(tr("Госпіталізації за розділом МКХ, 2025","Hospitalisations, ICD chapter, 2025","Hospitalizacje, rozdział ICD, 2025"), `${fmt(r.hosp)} · ${n1(r.hosp_per_1000)} ${tr("на 1000","per 1,000","na 1000")}`, tagF);
+    html += cell(tr("Лікарі спеціальності","Doctors of the specialty","Lekarze specjalności"), fmt(r.docs), p.level === "A" ? tagF : tagE);
+    html += cell(tr("Години NFZ на 1000 мешканців на рік","NFZ hours per 1,000 residents a year","Godz. NFZ na 1000 mieszkańców rocznie"), `${fmt(r.k4)} → ${fmt(pop1000(r, r.hours28.p50))}`, tagE);
+    html += cell(tr("Навантаження, до → 2028","Workload, before → 2028","Obciążenie, przed → 2028"), `${n1(r.k5)} → ${n1(r.k6.p50)} (${sp(r.k7)})`, tagE);
+    if (r.k8 != null) html += cell(tr("Розрив потреби, до → 2028","Need gap, before → 2028","Luka potrzeb, przed → 2028"), `${n2(r.k8)} → ${n2(r.k9.p50)} <span class="dm-q">(90%: ${n2(r.k9.p5)}–${n2(r.k9.p95)})</span>`, tagE);
+    if (r.k12) html += cell(tr("Операції у 2028","Operations in 2028","Operacje w 2028"), `−${pct(r.k12.value,1)} · ${r.k12.bottleneck === "anaest" ? tr("бракує анестезіологів","anaesthetists are the bottleneck","brakuje anestezjologów") : tr("бракує хірургів","surgeons are the bottleneck","brakuje chirurgów")}`, tagA);
+    html += cell(tr("Довша черга до кінця 2028","Longer queue by end of 2028","Dłuższa kolejka do końca 2028"), UF.wk(r.wait_weeks), tagE);
+    document.getElementById("dash-card").innerHTML = html + "</dl>";
+    // table
+    const cols = [["v", tr("Воєводство","Voivodeship","Województwo"), r => r.v, x => x],
+      ["pop", p.children ? tr("Діти","Children","Dzieci") : tr("Населення","Population","Ludność"), r => r.pop, fmt],
+      ["patients", p.children ? tr("Проліковані","Treated","Leczeni") : tr("Пацієнти NFZ","NFZ patients","Pacjenci NFZ"), r => r.patients, fmt],
+      ...(p.has_deaths ? [["deaths", tr("Смерті","Deaths","Zgony"), r => r.deaths, fmt]] : []),
+      ["docs", tr("Лікарі","Doctors","Lekarze") + (p.level === "B" ? "*" : ""), r => r.docs, fmt],
+      ["k4", tr("Год/1000","Hours/1000","Godz./1000"), r => r.k4, fmt],
+      ["k5", tr("Навант.","Workload","Obciąż."), r => r.k5, n1], ["k6", tr("Навант. 2028","Workload 2028","Obciąż. 2028"), r => r.k6.p50, n1],
+      ...(p.has_deaths ? [["k8", tr("Розрив","Gap","Luka"), r => r.k8, n2], ["k9", tr("Розрив 2028","Gap 2028","Luka 2028"), r => r.k9.p50, n2]] : []),
+      ...(p.surg ? [["k12", tr("Операції","Operations","Operacje"), r => -r.k12.value, v => pct(v,1)]] : [])];
+    const sc0 = st.sort && cols.find(c => c[0] === st.sort.k) ? st.sort : {k: p.has_deaths ? "k8" : "k5", d: -1};
+    const tr2 = rows.slice().sort((a, b) => { const c = cols.find(c => c[0] === sc0.k)[2]; const A = c(a), B = c(b); return (A > B ? 1 : A < B ? -1 : 0) * sc0.d; });
+    const tbl = document.getElementById("dash-tbl");
+    tbl.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c[0] === "v" ? "" : "n"}" data-k="${c[0]}" style="cursor:pointer">${c[1]}${c[0] === sc0.k ? (sc0.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>"
+      + tr2.map(r => `<tr data-v="${r.v}" class="${r.v === st.v ? "is-sel" : ""}">` + cols.map(c => `<td class="${c[0] === "v" ? "" : "n"}">${c[3](c[2](r))}</td>`).join("") + "</tr>").join("") + "</tbody>";
+    tbl.querySelectorAll("th").forEach(th => th.onclick = () => { const k2 = th.dataset.k; st.sort = {k: k2, d: sc0.k === k2 ? -sc0.d : -1}; draw(); });
+    tbl.querySelectorAll("tbody tr").forEach(trr => { trr.onclick = () => pick(trr.dataset.v); trr.style.cursor = "pointer"; });
+    document.getElementById("dash-csv").onclick = () => {
+      const csv = [cols.map(c => c[1]).join(";")].concat(tr2.map(r => cols.map(c => c[2](r)).join(";"))).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type: "text/csv"})); a.download = `dash-${p.id}.csv`; a.click(); };
+    // lead sentence (live): biggest gap in 2028 among the main pairs with deaths
+    const lead = document.getElementById("dash-lead");
+    if (lead && !lead.dataset.done){
+      const cands = DS.pairs.filter(q => q.main && q.has_deaths).map(q => { const top = q.rows.slice().sort((a, b) => b.k9.p50 - a.k9.p50)[0]; return [q, top]; }).sort((a, b) => b[1].k9.p50 - a[1].k9.p50)[0];
+      if (cands){ const [q, t] = cands; lead.innerHTML = tr(`Найбільший розрив у 2028 році серед головних пар — <b>${NAMES[q.id][0].toLowerCase()}</b> у воєводстві <b>${t.v}</b>: ${n2(t.k9.p50)} (до закону ${n2(t.k8)}). Оберіть хворобу й воєводство, щоб побачити решту.`, `The largest gap in 2028 among the main pairs is <b>${NAMES[q.id][0].toLowerCase()}</b> in <b>${t.v}</b>: ${n2(t.k9.p50)} (before the law ${n2(t.k8)}). Pick a disease and a voivodeship to see the rest.`, `Największa luka w 2028 roku wśród głównych par to <b>${NAMES[q.id][0].toLowerCase()}</b> w województwie <b>${t.v}</b>: ${n2(t.k9.p50)} (przed ustawą ${n2(t.k8)}). Wybierz chorobę i województwo, by zobaczyć resztę.`) + " " + tagE; lead.dataset.done = 1; }
+    }
+  }
+  draw();
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 200); });
+})();
+
 })();
