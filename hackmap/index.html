@@ -10,7 +10,8 @@
 <link rel="preload" href="data.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script defer src="glyphs.js"></script>
+<script defer src="glyphs.js?v=2"></script>
+<script src="i18n.js?v=1"></script>
 <style>
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .skip { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--panel-3); color: var(--ink); padding: 8px 12px; border-radius: 8px; }
@@ -63,6 +64,12 @@
   .count[aria-pressed="false"] .lbl, .count[aria-pressed="false"] .n, .count[aria-pressed="false"] .n small { color: var(--ink-3); }
   .count[aria-pressed="false"] .lbl i { background: transparent !important; outline: 1.5px solid var(--ink-3); }
   .count[aria-pressed="false"] svg { opacity: .35; }
+  .langsw { display: flex; border: 1px solid var(--line-ctl); border-radius: 10px; overflow: hidden; align-self: center; }
+  .langsw button { min-width: 36px; min-height: 30px; padding: 0 8px; border: 0; background: var(--panel-2); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .langsw button + button { border-left: 1px solid var(--line-ctl); }
+  .langsw button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #0b0d10); }
+  @media (max-width: 600px) { .langsw button { min-width: 0; padding: 0 6px; font-size: 11px; } }
+  .langsw button:focus-visible { outline: 2px solid var(--action, #fff); outline-offset: -2px; }
   .search-btn { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line-ctl); border-radius: 10px; background: var(--panel-2); color: var(--ink-2); cursor: pointer; }
   .search-btn kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line-2); border-radius: 4px; padding: 1px 5px; color: var(--ink-3); }
 
@@ -846,6 +853,7 @@
     <div class="brand">
       <span><b>Hack Map</b><small>What got hacked this week · open sources, updated daily</small></span>
     </div>
+    <div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="uk">UK</button><button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button></div>
     <button class="search-btn" id="openSearch" aria-label="Search">Search <kbd>⌘K</kbd></button>
     <button class="search-btn pri" id="mineBtn" type="button" aria-haspopup="dialog">My software<span id="mineN"></span></button>
     <div class="sharewrap"><button class="search-btn" id="shareBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu">Share ▾</button>
@@ -960,6 +968,7 @@
     malware: { label: 'Malware servers', one: 'Malware server', short: 'Malware', color: cssv('--cat-malware') },
     outage:  { label: 'Internet outages', one: 'Internet outage', short: 'Outages', color: cssv('--cat-outage') },
   };
+  for (const T of Object.values(TYPES)) { T.label = L(T.label); T.one = L(T.one); T.short = L(T.short); }
   // На мапі — лише те, що має справжнє місце. Вразливості й бюлетені стояли в країні вендора і читались як «напали на США».
   const ON_MAP = new Set(['breach', 'claim', 'malware', 'outage']);
   // Шар без жодного запису (шкідливе ПЗ без ключа abuse.ch) не показуємо: ні лічильника, ні легенди
@@ -972,12 +981,14 @@
     ['advisory', 'Fix available', 'A fix is out, no attacks seen yet'],
     ['likely', 'Watch list', 'Not seen in attacks yet, but more likely to be attacked than 90% of known flaws (FIRST EPSS)'],
   ];
+  STATUSES.forEach((x) => { x[1] = L(x[1]); x[2] = L(x[2]); });
   const TECH = {
     edge: 'VPN & firewalls', os: 'Operating systems', browser: 'Browsers', mail: 'Email & communications',
     web: 'Web apps & CMS', virt: 'Virtualisation & cloud', files: 'Backup & file transfer', ics: 'Industrial systems',
     mobile: 'Mobile', dev: 'Dev tools, databases, ERP', iot: 'Routers, cameras, NAS', office: 'Office & documents',
     mgmt: 'IT management & remote access', identity: 'Sign-in systems', other: 'Other',
   };
+  for (const k in TECH) TECH[k] = L(TECH[k]);
   const ECO = { npm: 'npm (JavaScript)', pip: 'PyPI (Python)', go: 'Go', maven: 'Maven (Java)', composer: 'Composer (PHP)', nuget: 'NuGet (.NET)', rubygems: 'RubyGems (Ruby)', rust: 'crates.io (Rust)' };
   const SOURCE_NAMES = {
     'cisa-kev': ['CISA KEV', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog'],
@@ -998,11 +1009,12 @@
   };
   // Причини відключень словами, а не кодами IODA
   const OUTW = { telescope: 'drop in background traffic', bgp: 'routing changes', 'active probing': 'failed ping tests', 'google traffic': 'drop in Google traffic' };
+  for (const k in OUTW) OUTW[k] = L(OUTW[k]);
   const outWords = (s) => String(s || '').replace(/telescope|BGP|active probing|Google traffic/gi, (m) => OUTW[m.toLowerCase()] || m);
   // Збій, який бачить лише один сигнал, не підтверджений: не серед головних, вага нижча
   const oneSignal = (i) => i.type === 'outage' && (i.tags || []).length < 2;
   const statusOf = (i) => (i.status === 'exploited' ? 'confirmed' : i.status);
-  const statusWord = (s) => (s === 'exploited' ? 'Under attack' : STATUSES.find((x) => x[0] === s)?.[1] || s);
+  const statusWord = (s) => (s === 'exploited' ? L('Under attack') : STATUSES.find((x) => x[0] === s)?.[1] || s);
 
   const qs = new URLSearchParams(location.search);
   const SCREENS = ['map', 'incidents', 'mine'];
@@ -1032,17 +1044,18 @@
   const t = (i) => new Date(i.date).getTime();
   function ago(d) {
     const s = (Date.now() - new Date(d)) / 1000;
-    if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago';
-    if (s < 86400) return Math.round(s / 3600) + 'h ago';
-    return Math.round(s / 86400) + 'd ago';
+    if (s < 3600) return L(Math.max(1, Math.round(s / 60)) + 'm ago');
+    if (s < 86400) return L(Math.round(s / 3600) + 'h ago');
+    return L(Math.round(s / 86400) + 'd ago');
   }
-  const utc = (d) => new Date(d).toUTCString().slice(5, 22) + ' UTC';
-  const country = (cc) => (cc && DATA.countries[cc] ? DATA.countries[cc][0] : null);
+  const utc = (d) => new Date(d).toLocaleString(LOC, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
+  const CNAMES = LANG === 'en' ? null : new Intl.DisplayNames([LANG], { type: 'region' });
+  const country = (cc) => { if (!cc || !DATA.countries[cc]) return null; if (CNAMES) { try { const n = CNAMES.of(cc); if (n && n !== cc) return n; } catch {} } return DATA.countries[cc][0]; };
   const segs = (v, n = 10) => `<span class="segs" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k < Math.round(v) ? 'on' + (k < 4 ? ' lo' : '') : ''}"></i>`).join('')}</span>`;
   const sevHtml = (v) => v == null ? '' : `<span class="sev" title="Severity ${v} of 10">${Number(v).toFixed(1)}${segs(v)}</span>`;
   // RansomLook іноді публікує лише перші літери: «W... W... H...»
-  const shown = (i) => (/^([\p{L}\p{N}]\.{2,}\s*)+$/u.test(i.title) ? 'Name withheld by the group' : i.title);
-  const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const shown = (i) => (/^([\p{L}\p{N}]\.{2,}\s*)+$/u.test(i.title) ? L('Name withheld by the group') : i.type === 'outage' && i.cc && LANG !== 'en' && /^Internet disruption in /.test(i.title) ? `${L('Internet outage')}: ${country(i.cc)}` : i.title);
+  const fmtDate = (d) => new Date(d).toLocaleDateString(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const initials = (s) => String(s).replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   function icon(i) {
     const glyph = { cve: 'CVE', malware: 'C2', outage: '⌁', advisory: i.src === 'ghsa' ? 'PKG' : i.src === 'epss' ? 'CVE' : 'ICS' }[i.type] || initials(shown(i));
@@ -1112,6 +1125,7 @@
     shop: { label: 'Online shop', terms: ['wordpress', 'woocommerce', 'magento', 'adobe commerce', 'php', 'nginx', 'apache'] },
     dev: { label: 'Dev team', terms: ['github', 'gitlab', 'jenkins', 'docker', 'kubernetes', 'atlassian', 'jetbrains'] },
   };
+  for (const k in PRESETS) PRESETS[k].label = L(PRESETS[k].label);
   // файл залежностей розбираємо тут, у браузері: [назва, версія, екосистема]
   function parseDeps(name, text) {
     const out = new Map(), n = name.toLowerCase();
@@ -1167,25 +1181,25 @@
   function drawCat() {
     const q = $('catQ').value.trim().toLowerCase();
     const list = (q ? CATALOG.filter((c) => c.k.includes(q) || c.t.includes(q)) : CATALOG).slice(0, 80);
-    $('catList').innerHTML = list.length ? list.map((c) => `<label class="citem" title="${esc(c.label)}"><input type="checkbox" data-term="${esc(c.t)}" ${draft.stack.includes(c.t) ? 'checked' : ''}><span>${esc(c.label)}</span><em class="${c.n ? '' : 'zero'}">${c.n ? c.n + ' now' : '0 now'}</em></label>`).join('')
+    $('catList').innerHTML = list.length ? list.map((c) => `<label class="citem" title="${esc(c.label)}"><input type="checkbox" data-term="${esc(c.t)}" ${draft.stack.includes(c.t) ? 'checked' : ''}><span>${esc(c.label)}</span><em class="${c.n ? '' : 'zero'}">${TR(`${c.n || 0} now`, `${c.n || 0} зараз`, `${c.n || 0} teraz`)}</em></label>`).join('')
       : '<p class="hint">Not in the catalogue. Type the name on the right instead.</p>';
   }
   function drawFound() {
     const d = draft;
     const rows = d.stack.map((x) => {
       const hs = DATA.items.filter((i) => termHit(i, [x])), by = (k) => hs.filter((i) => i.type === k).length;
-      const parts = [[by('cve'), 'flaw under attack', 'flaws under attack'], [by('advisory'), 'fix to install', 'fixes to install'], [by('malware'), 'malware server', 'malware servers']].filter(([n]) => n).map(([n, a, b]) => `${n} ${n === 1 ? a : b}`);
+      const parts = [[by('cve'), ['вразливість під атакою', 'вразливості під атакою', 'вразливостей під атакою'], ['luka pod atakiem', 'luki pod atakiem', 'luk pod atakiem'], ['flaw under attack', 'flaws under attack']], [by('advisory'), ['виправлення до встановлення', 'виправлення до встановлення', 'виправлень до встановлення'], ['poprawka do instalacji', 'poprawki do instalacji', 'poprawek do instalacji'], ['fix to install', 'fixes to install']], [by('malware'), ['сервер шкідливого ПЗ', 'сервери шкідливого ПЗ', 'серверів шкідливого ПЗ'], ['serwer malware', 'serwery malware', 'serwerów malware'], ['malware server', 'malware servers']]].filter(([n]) => n).map(([n, uk, pl, en]) => PN(n, uk, pl, en));
       const sug = !hs.length && x.length >= 3 && !CATALOG.some((c) => c.t === x) && CATALOG.find((c) => c.t !== x && (c.t.startsWith(x.slice(0, 3)) || c.k.includes(x.slice(0, 4)) || c.k.split(/\s+/).some((w) => w.startsWith(x.slice(0, 3)))));
-      return `<div class="frow"><button type="button" class="fname" data-edit="${esc(x)}" title="Click to edit">${esc(x)}</button><span class="${hs.length ? '' : 'zero'}">${hs.length ? parts.join(' · ') + ', last 30 days' : `0 in the last 30 days${sug ? ` · did you mean <button type="button" class="linkbtn" data-swap="${esc(x)}" data-to="${esc(sug.t)}">${esc(sug.label)}</button>?` : ' — good news, or spelled differently in the sources'}`}</span><button type="button" class="x" data-drop="${esc(x)}" aria-label="Remove ${esc(x)}">×</button></div>`;
+      return `<div class="frow"><button type="button" class="fname" data-edit="${esc(x)}" title="Click to edit">${esc(x)}</button><span class="${hs.length ? '' : 'zero'}">${hs.length ? parts.join(' · ') + TR(', last 30 days', ', останні 30 днів', ', ostatnie 30 dni') : `${TR('0 in the last 30 days', '0 за останні 30 днів', '0 w ostatnich 30 dniach')}${sug ? ` · ${TR('did you mean', 'можливо, ви мали на увазі', 'czy chodziło o')} <button type="button" class="linkbtn" data-swap="${esc(x)}" data-to="${esc(sug.t)}">${esc(sug.label)}</button>?` : ' ' + L('— good news, or spelled differently in the sources')}`}</span><button type="button" class="x" data-drop="${esc(x)}" aria-label="Remove ${esc(x)}">×</button></div>`;
     });
     let pk = '';
     if (d.pkgs.size) {
       const st = new Map();
       for (const i of DATA.items) { const s2 = pkgStatus(i, d.pkgs); if (!s2) continue; const p = pkgOf(i, d.pkgs), was = st.get(p.name); if (!was || s2 !== 'patched') st.set(p.name, { s: s2, i, p }); }
       const aff = [...st.values()].filter((x) => x.s !== 'patched'), pat = [...st.values()].filter((x) => x.s === 'patched');
-      pk = `<div class="frow"><span class="fname" style="cursor:default">${esc(d.file || 'Package list')}</span><span>${d.pkgs.size} packages read: ${aff.length ? `<b>${aff.length}</b> need${aff.length === 1 ? 's' : ''} a fix` : 'none need a fix now'}${pat.length ? ` · ${pat.length} already patched` : ''}</span><button type="button" class="x" data-unfile aria-label="Forget ${esc(d.file || 'the package list')}">×</button></div>`
-        + aff.slice(0, 8).map(({ i, p, s: s2 }) => `<div class="frow"><span class="fname" style="font-weight:400;cursor:default">${esc(p.name)}${p.v ? ' ' + esc(p.v) : ''}</span><span>${s2 === 'name' ? `no version in the file — fixed in ${esc(fixedIn(i).join(' / ') || 'a newer version')}, check yours` : `fixed in ${esc(fixedIn(i).join(' / ') || 'a newer version')}`}</span><span></span></div>`).join('')
-        + pat.slice(0, 4).map(({ i, p }) => `<div class="frow patched"><span class="fname" style="font-weight:400;color:inherit;cursor:default">${esc(p.name)} ${esc(p.v)}</span><span>already newer than the fix (${esc(fixedIn(i).join(' / '))})</span><span></span></div>`).join('');
+      pk = `<div class="frow"><span class="fname" style="cursor:default">${esc(d.file || 'Package list')}</span><span>${TR(`${d.pkgs.size} packages read`, `Прочитано пакетів: ${d.pkgs.size}`, `Odczytano pakietów: ${d.pkgs.size}`)}: ${aff.length ? TR(`<b>${aff.length}</b> need${aff.length === 1 ? 's' : ''} a fix`, `потребують виправлення: <b>${aff.length}</b>`, `wymaga poprawki: <b>${aff.length}</b>`) : TR('none need a fix now', 'зараз нічого не треба виправляти', 'nic nie wymaga teraz poprawki')}${pat.length ? TR(` · ${pat.length} already patched`, ` · уже виправлено: ${pat.length}`, ` · już załatane: ${pat.length}`) : ''}</span><button type="button" class="x" data-unfile aria-label="Forget ${esc(d.file || 'the package list')}">×</button></div>`
+        + aff.slice(0, 8).map(({ i, p, s: s2 }) => `<div class="frow"><span class="fname" style="font-weight:400;cursor:default">${esc(p.name)}${p.v ? ' ' + esc(p.v) : ''}</span><span>${s2 === 'name' ? TR(`no version in the file — fixed in ${esc(fixedIn(i).join(' / ') || 'a newer version')}, check yours`, `у файлі немає версії — виправлено в ${esc(fixedIn(i).join(' / ') || 'новішій версії')}, перевірте свою`, `brak wersji w pliku — poprawione w ${esc(fixedIn(i).join(' / ') || 'nowszej wersji')}, sprawdź swoją`) : TR(`fixed in ${esc(fixedIn(i).join(' / ') || 'a newer version')}`, `виправлено в ${esc(fixedIn(i).join(' / ') || 'новішій версії')}`, `poprawione w ${esc(fixedIn(i).join(' / ') || 'nowszej wersji')}`)}</span><span></span></div>`).join('')
+        + pat.slice(0, 4).map(({ i, p }) => `<div class="frow patched"><span class="fname" style="font-weight:400;color:inherit;cursor:default">${esc(p.name)} ${esc(p.v)}</span><span>${TR('already newer than the fix', 'уже новіша за виправлення', 'już nowsza niż poprawka')} (${esc(fixedIn(i).join(' / '))})</span><span></span></div>`).join('');
     }
     $('foundList').innerHTML = rows.join('') + pk || '<p class="hint">Nothing yet. Pick, type or upload above.</p>';
     const total = DATA.items.filter((i) => (d.stack.length && termHit(i, d.stack)) || pkgHit(i, d.pkgs)).length;
@@ -1193,7 +1207,7 @@
   }
   function drawMine() {
     if (!draft) return;
-    $('minePresets').innerHTML = 'Start from: ' + Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="pchip" data-preset="${k}" title="Adds ${esc(p.terms.join(', '))}">${p.label}<small>${p.terms.length} products</small></button>`).join('');
+    $('minePresets').innerHTML = TR('Start from: ', 'Почати з: ', 'Zacznij od: ') + Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="pchip" data-preset="${k}" title="Adds ${esc(p.terms.join(', '))}">${p.label}<small>${p.terms.length} products</small></button>`).join('');
     drawCat(); drawFound();
   }
   function draftUndo(msg, snap) { draft.undo = snap; $('mineUndo').innerHTML = `${esc(msg)} · <button type="button" class="linkbtn" data-undo>Undo</button>`; }
@@ -1367,11 +1381,11 @@
     const hit = last.filter(inStack).sort((a, b) => weight(b) - weight(a));
     const act = hit.filter((i) => i.type === 'cve'), fix = hit.filter((i) => i.type === 'advisory' && i.status !== 'likely'), watch = hit.filter((i) => i.status === 'likely'), mal = hit.filter((i) => i.type === 'malware');
     const patched = last.filter((i) => pkgStatus(i) === 'patched');
-    const dueTxt = (i) => (i.due ? (new Date(i.due) < Date.now() ? `<span class="passed">deadline passed ${fmtDate(i.due)}</span>` : `fix by ${fmtDate(i.due)}`) : ago(i.date));
+    const dueTxt = (i) => (i.due ? (new Date(i.due) < Date.now() ? `<span class="passed">${TR('deadline passed', 'термін минув', 'termin minął')} ${fmtDate(i.due)}</span>` : `${TR('fix by', 'виправити до', 'napraw do')} ${fmtDate(i.due)}`) : ago(i.date));
     const sub = (i) => (i.type === 'cve' || i.status === 'likely' ? `${i.sub}${i.sev != null ? ' · severity ' + Number(i.sev).toFixed(1) : ''}` : i.type === 'advisory' && fixedIn(i).length ? 'fixed in ' + fixedIn(i).join(' / ') : i.sub || '');
-    const row = (i, right) => `<button class="rrow" data-go="${esc(i.id)}"><span><b>${esc(shown(i))}</b><span>${esc(sub(i))}</span></span><span>matched: ${esc(matchOf(i) || '—')}</span><span>${right || ago(i.date)}</span></button>`;
+    const row = (i, right) => `<button class="rrow" data-go="${esc(i.id)}"><span><b>${esc(shown(i))}</b><span>${esc(sub(i))}</span></span><span>${TR('matched', 'збіг', 'dopasowanie')}: ${esc(matchOf(i) || '—')}</span><span>${right || ago(i.date)}</span></button>`;
     const sec = (title, note, color, rows, empty, id = '') => `<h3${id ? ` id="${id}" tabindex="-1"` : ''}>${color ? `<i style="background:${color}"></i>` : ''}${title} <small>${note}</small></h3>${rows.length ? rows.join('') : `<div class="none">${empty}</div>`}`;
-    const checked = [state.stack.length ? `${state.stack.length} product${state.stack.length === 1 ? '' : 's'}` : '', state.pkgs.size ? `${esc(state.pkgFile || 'package list')} (${state.pkgs.size} packages)` : '', state.domain ? `domain ${esc(state.domain.d)}` : ''].filter(Boolean).join(', ');
+    const checked = [state.stack.length ? PN(state.stack.length, ['продукт', 'продукти', 'продуктів'], ['produkt', 'produkty', 'produktów'], ['product', 'products']) : '', state.pkgs.size ? `${esc(state.pkgFile || TR('package list', 'список пакетів', 'lista pakietów'))} (${PN(state.pkgs.size, ['пакет', 'пакети', 'пакетів'], ['pakiet', 'pakiety', 'pakietów'], ['package', 'packages'])})` : '', state.domain ? `domain ${esc(state.domain.d)}` : ''].filter(Boolean).join(', ');
     const q = encodeURIComponent(state.stack.join(','));
     const tile4 = (id, label, color, n, note) => `<button type="button" class="mk4" data-jump="${id}"><small>${color ? `<i style="background:${color}"></i>` : ''}${label}</small><b>${n}</b><span>${note}</span></button>`;
     el.innerHTML = `<div class="report">
@@ -1435,7 +1449,7 @@
   // Календарні дні UTC: шкала, підписи й «один день» рахуються від півночі
   const dayStart = (x = Date.now()) => { const d = new Date(x); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
   const tlStart = () => dayStart() - 29 * DAY;
-  const rangeLabel = () => state.preset ? (state.preset === 1 ? 'last 24 h' : 'last ' + state.preset + ' days')
+  const rangeLabel = () => state.preset ? L(state.preset === 1 ? 'last 24 h' : 'last ' + state.preset + ' days')
     : state.to - state.from === DAY && state.from === dayStart(state.from) ? fmtDate(state.from) : `${fmtDate(state.from)} – ${fmtDate(state.to - 1)}`;
   const compact = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
   const visible = () => base().filter(inRange);
@@ -1455,7 +1469,7 @@
     // менше 5 записів у базовому тижні — відсоток нічого не каже
     if (b < 5) return '';
     const p = Math.round((a - b) / b * 100);
-    return `<small title="Last 7 days vs the 7 days before">${p > 0 ? '+' : ''}${p}% wk</small>`;
+    return `<small title="Last 7 days vs the 7 days before">${p > 0 ? '+' : ''}${p}% ${TR('wk', 'тиж', 'tydz.')}</small>`;
   }
 
   // ── мікроанімації ──
@@ -1516,7 +1530,7 @@
     const first = moving() && performance.now() < introUntil;
     const rows = base({ anyType: true });
     const vis = rows.filter(inRange);
-    $('counts').innerHTML = ORDER.map((k) => `<button class="count${vis.some((i) => i.type === k) ? '' : ' zero'}" data-t="${k}" aria-pressed="${state.types.has(k)}" title="${state.types.size === 1 && state.types.has(k) ? 'Show all types again' : 'Show only ' + TYPES[k].label.toLowerCase()}${ON_MAP.has(k) ? '' : ' (not on the map: they have no real location)'}">
+    $('counts').innerHTML = ORDER.map((k) => `<button class="count${vis.some((i) => i.type === k) ? '' : ' zero'}" data-t="${k}" aria-pressed="${state.types.has(k)}" title="${state.types.size === 1 && state.types.has(k) ? TR('Show all types again', 'Знову показати всі типи', 'Pokaż znów wszystkie typy') : TR('Show only ', 'Показати лише: ', 'Pokaż tylko: ') + TYPES[k].label.toLowerCase()}${ON_MAP.has(k) ? '' : TR(' (not on the map: they have no real location)', ' (не на мапі: у них немає справжнього місця)', ' (nie na mapie: nie mają rzeczywistej lokalizacji)')}">
       <span class="lbl"><i style="background:${TYPES[k].color}"></i><span class="full">${TYPES[k].label}</span><span class="short">${TYPES[k].short}</span></span>
       <span class="n num"><span class="cv">${vis.filter((i) => i.type === k).length}</span>${delta(k, rows)}</span>${spark(k, rows, first)}</button>`).join('');
     if (isFirst) { $('counts').removeAttribute('aria-busy'); if (first) $('counts').classList.add('fadein'); }
@@ -1527,20 +1541,20 @@
   function renderBrief() {
     const now = Date.now(), items = DATA.items;
     const win = (d) => items.filter((i) => t(i) > now - d * DAY);
-    let claims = win(1).filter((i) => i.group), span = 'today';
-    if (claims.length < 3) { claims = win(7).filter((i) => i.group); span = 'this week'; }
+    let claims = win(1).filter((i) => i.group), span = TR('today', 'сьогодні', 'dziś');
+    if (claims.length < 3) { claims = win(7).filter((i) => i.group); span = TR('this week', 'цього тижня', 'w tym tygodniu'); }
     const top = topN(claims, (i) => i.group, 1)[0];
     const best = (fn) => win(7).filter(fn).sort((a, b) => weight(b) - weight(a))[0];
     const br = best((i) => i.type === 'breach'), cve = best((i) => i.type === 'cve');
     const out = win(7).filter((i) => i.type === 'outage' && !oneSignal(i)).length;
     const go = (i, txt) => `<button class="bl" data-go="${esc(i.id)}">${esc(txt)}</button>`;
     const parts = [];
-    if (br) parts.push(`Biggest breach this week: ${go(br, shown(br))}${accounts(br) ? `, ${compact(accounts(br))} accounts` : ''}`);
-    if (cve) parts.push(`worst flaw under attack: ${go(cve, cve.title)}`);
-    if (top) parts.push(`busiest ransomware group ${span}: <button class="bl" data-f="group" data-v="${esc(top[0])}">${esc(top[0])}</button>, ${top[1]} claimed victims`);
-    if (out) parts.push(`confirmed internet outages: <b>${out}</b>`);
+    if (br) parts.push(`${TR('Biggest breach this week', 'Найбільший витік тижня', 'Największy wyciek tygodnia')}: ${go(br, shown(br))}${accounts(br) ? `, ${compact(accounts(br))} ${TR('accounts', 'акаунтів', 'kont')}` : ''}`);
+    if (cve) parts.push(`${TR('worst flaw under attack', 'найгірша вразливість під атакою', 'najgorsza luka pod atakiem')}: ${go(cve, cve.title)}`);
+    if (top) parts.push(`${TR('busiest ransomware group', 'найактивніша група вимагачів', 'najaktywniejsza grupa ransomware')} ${span}: <button class="bl" data-f="group" data-v="${esc(top[0])}">${esc(top[0])}</button>, ${PN(top[1], ['заявлена жертва', 'заявлені жертви', 'заявлених жертв'], ['deklarowana ofiara', 'deklarowane ofiary', 'deklarowanych ofiar'], ['claimed victim', 'claimed victims'])}`);
+    if (out) parts.push(`${TR('confirmed internet outages', 'підтверджені збої інтернету', 'potwierdzone awarie internetu')}: <b>${out}</b>`);
     const txt = parts.map((p) => p[0].toUpperCase() + p.slice(1)).join('. ');
-    const html = txt ? txt + '.' : 'Quiet so far.';
+    const html = txt ? txt + '.' : L('Quiet so far.');
     if (html === lastBrief) return;
     const el = $('briefTxt'); el.innerHTML = html;
     if (moving()) el.animate([{ opacity: lastBrief ? 0.35 : 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
@@ -1553,9 +1567,9 @@
   function sizeCell(i) {
     let w = null, lab = '', tip = '';
     const h = i.type === 'outage' && /(\d+(?:\.\d+)?)\s*(h|day)/.exec(i.sub || '');
-    if (i.type === 'breach' && i.src !== 'sec' && accounts(i)) { const n = accounts(i); w = Math.min(1, Math.log10(n) / 9); lab = compact(n); tip = `${n.toLocaleString('en')} accounts`; }
-    else if (h) { const hrs = +h[1] * (h[2] === 'day' ? 24 : 1); w = Math.min(1, hrs / 168); lab = hrs >= 48 ? Math.round(hrs / 24) + ' d' : hrs + ' h'; tip = 'How long it lasted'; }
-    else if (i.sev != null && (i.type === 'cve' || i.type === 'advisory')) { w = i.sev / 10; lab = Number(i.sev).toFixed(1); tip = `Severity ${lab} of 10`; }
+    if (i.type === 'breach' && i.src !== 'sec' && accounts(i)) { const n = accounts(i); w = Math.min(1, Math.log10(n) / 9); lab = compact(n); tip = `${n.toLocaleString(LOC)} ${TR('accounts', 'акаунтів', 'kont')}`; }
+    else if (h) { const hrs = +h[1] * (h[2] === 'day' ? 24 : 1); w = Math.min(1, hrs / 168); lab = hrs >= 48 ? Math.round(hrs / 24) + TR(' d', ' дн', ' dni') : hrs + TR(' h', ' год', ' h'); tip = L('How long it lasted'); }
+    else if (i.sev != null && (i.type === 'cve' || i.type === 'advisory')) { w = i.sev / 10; lab = Number(i.sev).toFixed(1); tip = TR(`Severity ${lab} of 10`, `Критичність ${lab} з 10`, `Krytyczność ${lab} z 10`); }
     return w == null ? '<span class="na">—</span>' : `<span class="mbar" title="${tip}"><i style="width:${Math.max(4, w * 100)}%"></i></span><span class="mv">${lab}</span>`;
   }
   // заяви угруповання по днях за 30 днів; hi — день, який підсвітити
@@ -1563,7 +1577,7 @@
     const s0 = tlStart(), b = Array(30).fill(0);
     for (const x of DATA.items) if (x.type === 'claim' && x.group === g) { const d = Math.floor((t(x) - s0) / DAY); if (d >= 0 && d < 30) b[d]++; }
     const max = Math.max(1, ...b), w = W / 30, hd = hi == null ? -1 : Math.floor((hi - s0) / DAY);
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="${W}" height="${H}" aria-label="${b.reduce((a, c) => a + c, 0)} claims by ${esc(g)} in 30 days">${b.map((v, k) => `<rect x="${k * w + .3}" y="${H - Math.max(1, v / max * H)}" width="${Math.max(.6, w - .6)}" height="${Math.max(1, v / max * H)}" fill="${k === hd ? '#f1f3f5' : v ? TYPES.claim.color : '#2b3039'}"${k === hd || !v ? '' : ' fill-opacity=".75"'}/>`).join('')}</svg>`;
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="${W}" height="${H}" aria-label="${TR(`${b.reduce((a, c) => a + c, 0)} claims by ${esc(g)} in 30 days`, `${esc(g)}: заяв за 30 днів — ${b.reduce((a, c) => a + c, 0)}`, `${esc(g)}: deklaracji w 30 dni — ${b.reduce((a, c) => a + c, 0)}`)}">${b.map((v, k) => `<rect x="${k * w + .3}" y="${H - Math.max(1, v / max * H)}" width="${Math.max(.6, w - .6)}" height="${Math.max(1, v / max * H)}" fill="${k === hd ? '#f1f3f5' : v ? TYPES.claim.color : '#2b3039'}"${k === hd || !v ? '' : ' fill-opacity=".75"'}/>`).join('')}</svg>`;
   }
   const whereOf = (i) => (i.type === 'cve' || i.type === 'advisory' ? i.vendor || (i.platforms?.[0] && (ECO[i.platforms[0]] || i.platforms[0])) : country(i.cc)) || '';
   function itemRow(i, attrs = '') {
@@ -1582,10 +1596,10 @@
     const open = state.open.has(g), cc = topN(list.filter((i) => i.cc), (i) => i.cc, 1)[0];
     return `<button class="item grp" data-group="${esc(g)}" aria-expanded="${open}">
       <span class="bar" style="background:${TYPES.claim.color}"></span><span class="ic" aria-hidden="true">${list.length}</span>
-      <span class="what"><div class="t"><span>${esc(g)}</span></div><div class="s">${list.length} claimed victims, ${rangeLabel()} · latest: ${esc(shown(list[0]))}</div></span>
+      <span class="what"><div class="t"><span>${esc(g)}</span></div><div class="s">${PN(list.length, ['заявлена жертва', 'заявлені жертви', 'заявлених жертв'], ['deklarowana ofiara', 'deklarowane ofiary', 'deklarowanych ofiar'], ['claimed victim', 'claimed victims'])}, ${rangeLabel()} · ${TR('latest', 'остання', 'ostatnia')}: ${esc(shown(list[0]))}</div></span>
       <span class="where">${cc ? esc(country(cc[0])) + (list.length > 1 ? ' …' : '') : '<span class="na">—</span>'}</span>
       <span class="wt">${groupSpark(g)}</span>
-      <span class="stc"><span class="st claimed">Claimed</span></span>
+      <span class="stc"><span class="st claimed">${TR('Claimed', 'Заява', 'Deklaracja')}</span></span>
       <span class="when">${ago(list[0].date)} ${open ? '▴' : '▾'}</span></button>` +
       (open ? `<div class="grpbody">${list.slice(0, 40).map((i) => itemRow(i)).join('')}${list.length > 40 ? `<a class="more" style="display:block;text-align:center" href="${esc(list[0].url)}" target="_blank" rel="noopener">All ${list.length} at RansomLook ↗</a>` : ''}</div>` : '');
   }
@@ -1598,7 +1612,7 @@
     const tot = bins.map((b) => Object.values(b).reduce((a, c) => a + c, 0)), max = Math.max(1, ...tot), W = 600, H = 44, w = W / 30;
     const a = Math.max(0, Math.floor((state.from - s0) / DAY)), z = Math.min(30, Math.ceil((state.to - s0) / DAY));
     let vs = '';
-    if (state.preset === 7) { const n30 = tot.reduce((x, c) => x + c, 0), prev = (n30 - vis.length) / 23 * 7; if (prev >= 3) { const r = vis.length / prev; vs = r >= 1.15 ? ` · <b class="up">▲ ×${r.toFixed(1)}</b> vs usual` : r <= 0.87 ? ` · ▽ ×${r.toFixed(1)} vs usual` : ' · about usual'; } }
+    if (state.preset === 7) { const n30 = tot.reduce((x, c) => x + c, 0), prev = (n30 - vis.length) / 23 * 7; if (prev >= 3) { const r = vis.length / prev; const vu = TR('vs usual', 'до звичного', 'wobec zwykłego'); vs = r >= 1.15 ? ` · <b class="up">▲ ×${r.toFixed(1)}</b> ${vu}` : r <= 0.87 ? ` · ▽ ×${r.toFixed(1)} ${vu}` : TR(' · about usual', ' · як зазвичай', ' · jak zwykle'); } }
     el.innerHTML = `<div class="sh"><span><b>${vis.length}</b> ${rangeLabel()}${vs}</span><span class="lg">${ORDER.map((k) => `<i style="background:${TYPES[k].color}"></i>${TYPES[k].short}`).join(' ')}</span></div>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Incidents per day for the current filters, last 30 days. Click a day to show only that day.">
         <rect x="${a * w}" y="0" width="${(z - a) * w}" height="${H}" fill="rgba(255,255,255,.05)"/>
@@ -1633,7 +1647,7 @@
     let lastDay = null;
     let html = entries.slice(0, state.limit).map((e) => {
       let hd = '';
-      if (state.sort === 'latest' && dayOf(e.k) !== lastDay) { lastDay = dayOf(e.k); const d = lastDay; hd = `<div class="dayhdr">${d === 0 ? 'Today' : d === -1 ? 'Yesterday' : new Date(dayStart() + d * DAY).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}<span>${perDay.get(d)}</span></div>`; }
+      if (state.sort === 'latest' && dayOf(e.k) !== lastDay) { lastDay = dayOf(e.k); const d = lastDay; hd = `<div class="dayhdr">${d === 0 ? 'Today' : d === -1 ? 'Yesterday' : new Date(dayStart() + d * DAY).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}<span>${perDay.get(d)}</span></div>`; }
       return hd + (e.g ? groupRow(e.g, e.list) : itemRow(e.i));
     }).join('');
     const sel = state.sel && BY_ID.get(state.sel);
@@ -1705,7 +1719,7 @@
     return `<div class="trend pl"><h4><span>${title}</span><span>${fr.sum}</span></h4>${rowsHtml(fr, fk, label, attr)}</div>`;
   }
   function weekHtml(rows) {
-    return `<div class="pl"><h4><span>This week</span><span>vs usual</span></h4>${ORDER.map((k) => { const w = weekBars(k, rows), u = usual(k, rows), [cls, word] = vsWord(w.n, u); return `<button class="wk" data-t="${k}" aria-pressed="${state.types.has(k)}" title="${TYPES[k].label}: ${w.n} in 7 days, usual ${u.toFixed(0)} a week. Click to show only this type"><span class="l"><i style="background:${TYPES[k].color}"></i>${TYPES[k].short}</span>${w.svg}<span class="n">${w.n}</span><span class="vs ${cls}">${word}</span></button>`; }).join('')}</div>`;
+    return `<div class="pl"><h4><span>This week</span><span>vs usual</span></h4>${ORDER.map((k) => { const w = weekBars(k, rows), u = usual(k, rows), [cls, word] = vsWord(w.n, u); return `<button class="wk" data-t="${k}" aria-pressed="${state.types.has(k)}" title="${TYPES[k].label}: ${TR(`${w.n} in 7 days, usual ${u.toFixed(0)} a week. Click to show only this type`, `${w.n} за 7 днів, зазвичай ${u.toFixed(0)} на тиждень. Клікніть, щоб показати лише цей тип`, `${w.n} w 7 dni, zwykle ${u.toFixed(0)} tygodniowo. Kliknij, aby pokazać tylko ten typ`)}"><span class="l"><i style="background:${TYPES[k].color}"></i>${TYPES[k].short}</span>${w.svg}<span class="n">${w.n}</span><span class="vs ${cls}">${word}</span></button>`; }).join('')}</div>`;
   }
   const isCve = (i) => i.type === 'cve';
   const F = {
@@ -1750,7 +1764,7 @@
   function renderOvBar() {
     const n = visible().length, on = anyFilter() || (state.onlyStack && hasStack());
     $('ovBar').hidden = !on;
-    const what = [...$('chips').querySelectorAll('[data-clear]:not([data-clear="all"])')].map((b) => b.firstChild.textContent.trim()).join(' · ');
+    const what = [...$('chips').querySelectorAll('[data-clear]:not([data-clear="all"])')].map((b) => L(b.firstChild.textContent.trim())).join(' · ');
     if (on) $('ovBar').innerHTML = `<span>${esc(what)}: <b>${n}</b> ${rangeLabel()}</span><button class="linkbtn" type="button" data-screen-go="incidents">See them in the list →</button><button class="x" type="button" data-clear="all" aria-label="Clear all filters">Clear ×</button>`;
   }
   // Overview: плитки під мапою; рядок лише фільтрує, перехід — посиланням «Open list →»
@@ -1927,7 +1941,7 @@
     const el = document.createElement('button');
     el.className = 'cl';
     el.style.cssText = `width:${size}px;height:${size}px;background:#5b6370`; void stops;
-    el.setAttribute('aria-label', `${n} incidents here: ${parts.map(([k, v]) => `${v} ${TYPES[k].label.toLowerCase()}`).join(', ')}. ${n > FAN_MAX ? 'Zoom in' : 'Show them'}`);
+    el.setAttribute('aria-label', `${PN(n, ['інцидент', 'інциденти', 'інцидентів'], ['incydent', 'incydenty', 'incydentów'], ['incident', 'incidents'])} ${TR('here', 'тут', 'tutaj')}: ${parts.map(([k, v]) => `${v} ${TYPES[k].label.toLowerCase()}`).join(', ')}. ${n > FAN_MAX ? TR('Zoom in', 'Наблизьте', 'Przybliż') : L('Show them')}`);
     el.title = parts.map(([k, v]) => `${TYPES[k].label}: ${v}`).join('\n');
     el.innerHTML = `<span>${p.point_count_abbreviated}</span>`;
     return el;
@@ -2017,7 +2031,7 @@
   }
   function initMap() {
     // Гліфи підписів вбудовано в glyphs.js: артефакт не може тягнути їх з інших сайтів
-    if (!initMap.p) { initMap.p = 1; maplibregl.addProtocol('glyphs', async (pr) => { const k = pr.url.split('/').pop(), b = window.GLYPHS?.[k]; if (!b) return { data: new ArrayBuffer(0) }; return { data: Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer }; }); }
+    if (!initMap.p) { initMap.p = 1; maplibregl.addProtocol('glyphs', async (pr) => { const k = pr.url.split('/').pop(), b = window.GLYPHS?.[k]; if (!b) throw new Error('no glyphs ' + k); return { data: Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer }; }); }
     map = new maplibregl.Map({
       container: 'map',
       // Власна підкладка: суходіл і кордони з countries.geojson (Natural Earth, Крим у складі України),
@@ -2032,7 +2046,7 @@
     map.addControl(new WorldCtl(), 'top-left');
     map.on('load', () => {
       map.addSource('countries', { type: 'geojson', data: 'countries.geojson' });
-      map.addSource('labels', { type: 'geojson', data: 'labels.geojson' });
+      map.addSource('labels', { type: 'geojson', data: 'labels.geojson?v=2' });
       const sumType = (k) => ['+', ['case', ['==', ['get', 'type'], k], 1, 0]];
       map.addSource('inc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 38, clusterMaxZoom: 5,
         clusterProperties: { breach: sumType('breach'), claim: sumType('claim'), advisory: sumType('advisory'), cve: sumType('cve'), malware: sumType('malware'), outage: sumType('outage') } });
@@ -2046,14 +2060,14 @@
       const tiers = [[0, 3, 0], [3, 4.5, 2.4], [4.5, 99, 3.6]];
       tiers.forEach(([lo, hi, mz], n) => map.addLayer({ id: 'country-label-' + n, type: 'symbol', source: 'labels', minzoom: mz,
         filter: ['all', ['==', ['get', 'k'], 'country'], ['>', ['get', 'z'], lo], ['<=', ['get', 'z'], hi]],
-        layout: { 'text-field': ['get', 'name'], 'text-font': ['noto'], 'text-size': ['interpolate', ['linear'], ['zoom'], 1, 12, 4, n ? 12 : 13], 'text-max-width': 7, 'text-letter-spacing': 0.03, 'symbol-sort-key': ['get', 'z'] },
+        layout: { 'text-field': ['coalesce', ['get', 'name_' + LANG], ['get', 'name']], 'text-font': ['noto'], 'text-size': ['interpolate', ['linear'], ['zoom'], 1, 12, 4, n ? 12 : 13], 'text-max-width': 7, 'text-letter-spacing': 0.03, 'symbol-sort-key': ['get', 'z'] },
         paint: { 'text-color': n ? '#858c97' : '#a3aab5', 'text-halo-color': '#0b0d10', 'text-halo-width': 1.2 } }));
       [[0, 4, 2.3], [4, 99, 3.6]].forEach(([lo, hi, mz], n) => {
         const f = ['all', ['==', ['get', 'k'], 'capital'], ['>', ['get', 'z'], lo], ['<=', ['get', 'z'], hi]];
         map.addLayer({ id: 'capital-dot-' + n, type: 'circle', source: 'labels', minzoom: mz, filter: f,
           paint: { 'circle-radius': 2.2, 'circle-color': '#c9ced6', 'circle-stroke-color': '#0b0d10', 'circle-stroke-width': 1 } });
         map.addLayer({ id: 'capital-label-' + n, type: 'symbol', source: 'labels', minzoom: mz, filter: f,
-          layout: { 'text-field': ['get', 'name'], 'text-font': ['noto'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.55, 0], 'text-optional': true },
+          layout: { 'text-field': ['coalesce', ['get', 'name_' + LANG], ['get', 'name']], 'text-font': ['noto'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.55, 0], 'text-optional': true },
           paint: { 'text-color': '#c3c8cf', 'text-halo-color': '#0b0d10', 'text-halo-width': 1.2 } });
       });
       map.addLayer({ id: 'glow', type: 'circle', source: 'inc', filter: ['!', ['has', 'point_count']],
@@ -2159,7 +2173,7 @@
     });
     g.globalAlpha = 1;
     if (dayHover >= 0) {
-      const n = tot[dayHover], lbl = `${new Date(start + dayHover * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${n} incident${n === 1 ? '' : 's'}`;
+      const n = tot[dayHover], lbl = L(`${new Date(start + dayHover * DAY).toLocaleDateString(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${n} incident${n === 1 ? '' : 's'}`);
       g.strokeStyle = '#e9ebee'; g.lineWidth = 1; g.strokeRect(dayHover * bw + 0.5, 0.5, bw - 1, H - bottom + 1);
       g.font = '600 12px ui-monospace, monospace'; const tw = g.measureText(lbl).width + 12;
       const lx = Math.max(0, Math.min(W - tw, dayHover * bw + bw / 2 - tw / 2));
@@ -2170,7 +2184,7 @@
     g.fillStyle = '#868d99'; g.font = '12px ui-monospace, monospace'; g.textAlign = 'center';
     for (let k = days - 1; k >= 0; k -= Math.max(3, Math.round(90 / bw))) {
       const d = new Date(start + k * DAY);
-      g.fillText(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), k * bw + bw / 2, H - 2);
+      g.fillText(d.toLocaleDateString(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' }), k * bw + bw / 2, H - 2);
     }
     const vis = rows.filter(inRange), n = vis.length, off = vis.filter((i) => !coords(i)).length;
     $('tlTotal').innerHTML = `<b>${n}</b> ${rangeLabel()}`;
@@ -2179,7 +2193,7 @@
     const up = ORDER.map((k) => [k, vsWord(weekBars(k, all).n, usual(k, all))[2]]).filter(([, r]) => r >= 1.5).sort((a, b) => b[1] - a[1])[0];
     $('tlX').innerHTML = (off ? `<button class="linkbtn" data-screen-go="incidents">+${off} without location → list</button>` : '') + (up ? `<button class="linkbtn" data-screen-go="incidents">${TYPES[up[0]].short} ×${up[1].toFixed(1)} this week →</button>` : '');
     // на телефоні головні події стоять над шкалою, а її висота залежить від переносу рядків
-    if ($('live').dataset.n !== String(n)) { $('live').dataset.n = n; $('live').textContent = `${n} incidents, ${rangeLabel()}`; }
+    if ($('live').dataset.n !== String(n)) { $('live').dataset.n = n; $('live').textContent = `${PN(n, ['інцидент', 'інциденти', 'інцидентів'], ['incydent', 'incydenty', 'incydentów'], ['incident', 'incidents'])}, ${rangeLabel()}`; }
     document.querySelectorAll('#range button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.d === state.preset));
   }
   const xToTime = (x) => { const r = hist.getBoundingClientRect(); return tlStart() + Math.max(0, Math.min(0.9999, (x - r.left) / r.width)) * 30 * DAY; };
@@ -2259,9 +2273,9 @@
       g.restore();
       g.fillStyle = '#f0607a'; for (let k = 0; k < 9; k++) { g.globalAlpha = k % 2 ? 0.55 : 1; g.fillRect(64 + (k % 3) * 14, 64 + Math.floor(k / 3) * 14, 10, 10); }
       g.globalAlpha = 1; g.fillStyle = '#e9ebee'; g.font = `700 40px ${FONT}`; g.fillText('Hack Map', 120, 96);
-      g.font = `700 54px ${FONT}`; L.title.forEach((s, n) => g.fillText(s, 64, L.ty + n * 66));
+      g.font = `700 54px ${FONT}`; L.title.forEach((s, n) => g.fillText(window.L(s), 64, L.ty + n * 66));
       g.fillStyle = '#a5acb7'; g.font = `400 30px ${FONT}`;
-      g.fillText(new Date(start + day * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), 64, L.dy);
+      g.fillText(new Date(start + day * DAY).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), 64, L.dy);
       const ks = ['breach', 'claim', 'malware', 'outage'].filter((k) => ORDER.includes(k)).concat(['cve']).slice(0, 4);
       ks.forEach((k, n) => {
         const [x, y, w] = L.box(n);
@@ -2271,7 +2285,7 @@
         g.fillStyle = '#e9ebee'; g.font = `700 46px ${FONT}`; g.fillText(String(counts[k] || 0), x + 20, y + 96);
       });
       const [bx, by, bw] = L.bar; g.fillStyle = '#313844'; g.fillRect(bx, by, bw, 6); g.fillStyle = '#e9ebee'; g.fillRect(bx, by, bw * day / 30, 6);
-      g.fillStyle = '#868d99'; g.font = `400 24px ${FONT}`; for (const [x, y, s] of L.foot) g.fillText(s, x, y);
+      g.fillStyle = '#868d99'; g.font = `400 24px ${FONT}`; for (const [x, y, s] of L.foot) g.fillText(window.L(s), x, y);
     };
     let live = true; const loop = () => { if (!live) return; draw(); requestAnimationFrame(loop); };
     const rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6e6 }), parts = [];
@@ -2315,7 +2329,7 @@
     if (i.type === 'advisory' && i.src === 'cisa-ics') return `<div class="todo"><h5>What to do</h5><p>Read the CISA advisory for affected versions, then apply the vendor's update or the mitigations it lists. Keep these devices off the internet and behind a firewall.</p><a href="${esc(i.url)}" target="_blank" rel="noopener">CISA advisory ${esc(i.sub)} ↗</a></div>`;
     if ((i.type === 'cve' || i.type === 'advisory') && (i.action || i.advisories?.length)) {
       const adv = (i.advisories || []).filter((u) => !u.includes('nvd.nist.gov'));
-      return `<div class="todo"><h5>What to do</h5>${i.action ? `<p>${esc(i.action)}</p>` : ''}${i.due ? `<p style="color:var(--ink-2)">CISA deadline for US federal agencies: <b style="color:var(--ink)">${esc(new Date(i.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</b>${new Date(i.due) < Date.now() ? ' <span style="color:var(--bad)">· deadline passed</span>' : ''}</p>` : ''}${adv.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">Vendor advisory · ${esc(host(u))} ↗</a>`).join('')}</div>`;
+      return `<div class="todo"><h5>What to do</h5>${i.action ? `<p>${esc(i.action)}</p>` : ''}${i.due ? `<p style="color:var(--ink-2)">CISA deadline for US federal agencies: <b style="color:var(--ink)">${esc(new Date(i.due).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }))}</b>${new Date(i.due) < Date.now() ? ' <span style="color:var(--bad)">· deadline passed</span>' : ''}</p>` : ''}${adv.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">Vendor advisory · ${esc(host(u))} ↗</a>`).join('')}</div>`;
     }
     if (i.type === 'breach' && i.src === 'hibp') return `<div class="todo"><h5>What to do</h5><p>Check whether your email is in this breach, change the password there and anywhere you reused it, and turn on two-factor sign-in.</p><a href="https://haveibeenpwned.com/" target="_blank" rel="noopener">Check your email · haveibeenpwned.com ↗</a></div>`;
     if (i.type === 'malware') return `<div class="todo"><h5>What to do</h5><p>Block the listed indicators on your firewall or DNS filter and check logs for connections to them.</p></div>`;
@@ -2400,7 +2414,7 @@
       ${i.tags?.length && i.type !== 'outage' ? `<div class="tags">${i.tags.filter((x) => x !== 'ransomware').map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : ''}
       ${todo(i)}
       ${(() => { const a = alertsFor(i); return a.length ? `<div class="rel"><h5>Official alerts · ${a.length}</h5>${a.map((n) => `<a class="nlink" href="${esc(n.url)}" target="_blank" rel="noopener"><b>${NEWS_SRC[n.src] || esc(n.src)}</b> ${esc(n.title)}<span>${ago(n.date)} ↗</span></a>`).join('')}</div>` : ''; })()}
-      ${rel ? `<div class="rel"><h5>${esc(rel.label)} · ${rel.n}</h5>${rel.rows.map((r) => `<button data-go="${esc(r.id)}">${esc(shown(r))}<span>${ago(r.date)}</span></button>`).join('')}</div>` : ''}`;
+      ${rel ? `<div class="rel"><h5>${esc(L(rel.label))} · ${rel.n}</h5>${rel.rows.map((r) => `<button data-go="${esc(r.id)}">${esc(shown(r))}<span>${ago(r.date)}</span></button>`).join('')}</div>` : ''}`;
     card.classList.add('open');
   }
 
@@ -2422,7 +2436,7 @@
     if (!pts.length) return '';
     pts.sort((a, b) => a[0] - b[0]);
     const lo = Math.min(pts[0][0], now - DAY), hi = Math.max(pts[pts.length - 1][0], now) , x = (v) => ((v - lo) / (hi - lo || 1)) * 100;
-    const rel = (v) => { const d = Math.round((v - dayStart()) / DAY); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d === -1 ? 'yesterday' : d > 0 ? `in ${d} days` : `${-d} days ago`; };
+    const rel = (v) => { const d = Math.round((v - dayStart()) / DAY); return L(d === 0 ? 'today' : d === 1 ? 'tomorrow' : d === -1 ? 'yesterday' : d > 0 ? `in ${d} days` : `${-d} days ago`); };
     return `<div class="life"><h5>Timeline</h5><div class="track">${i.type === 'outage' && pts.length > 1 ? `<b class="span" style="left:${x(pts[0][0])}%;width:${x(pts[1][0]) - x(pts[0][0])}%"></b>` : ''}${pts.map(([v, , c]) => `<i class="${c || ''}" style="left:${x(v)}%"></i>`).join('')}<em style="left:${x(now)}%" title="today"></em></div>
       <ul>${pts.map(([v, l, c]) => `<li class="${c || ''}"><span>${l}</span><span>${fmtDate(v)} · ${rel(v)}</span></li>`).join('')}</ul></div>`;
   }
@@ -2499,6 +2513,7 @@
       return;
     }
     if ((el = g('[data-jump]'))) { const h = $(el.dataset.jump); h?.scrollIntoView({ block: 'start', behavior: moving() ? 'smooth' : 'auto' }); h?.focus({ preventScroll: true }); return; }
+    if (g('#mineBtn')) { openMine(); return; }
     if ((el = g('[data-open-mine]'))) { openMine(); if (el.dataset.openMine === 'domain') $('domIn')?.focus(); return; }
     if (g('[data-only]')) { state.onlyStack = !state.onlyStack; saveStack(); return render(); }
     if (g('#savePdf')) return print();
@@ -2611,7 +2626,16 @@
     const s = state.sel && BY_ID.get(state.sel);
     if (s && !inRange(s)) setPreset(30);
     const used = Object.entries(d.sources).filter(([, v]) => v.n || v.ok).map(([k]) => SOURCE_NAMES[k]).filter(Boolean);
-    $('src').innerHTML = `<details><summary>Updated ${ago(d.generated)} · Sources · About</summary><div class="pop"><p class="by"><b>About.</b> Hack Map shows what got hacked in the last 30 days, from ${used.length + 2} open sources, updated daily.</p><p>Collected ${utc(d.generated)} from ${used.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}, with severity and products from <a href="https://nvd.nist.gov/" target="_blank" rel="noopener">NVD</a> and chance of attack from <a href="https://www.first.org/epss/" target="_blank" rel="noopener">FIRST EPSS</a>${d.sources.threatfox?.ok ? ', IP location by <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a>' : ''}. ${d.news?.length ? 'Official alerts: CISA (US Government work, public domain) and NCSC, used under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>. ' : ''}HIBP${d.sources.ransomlook?.n ? ', RansomLook' : ''}${d.sources.ghsa?.n ? ' and GitHub Advisory Database' : ''} data is CC BY 4.0; EUVD © ENISA; CISA ICS advisories are summarised, vendor terms apply to their texts. The My software catalogue lists vendors from the CISA Known Exploited Vulnerabilities catalogue. Ransomware claims are the groups' own statements, not confirmed breaches.${d.sources.sec?.n ? ' Breaches marked “Confirmed by the company to the SEC” come from public US filings (Form 8-K, Item 1.05).' : ''} Borders: Natural Earth. Points sit near the country centre, not at the exact site. Flaws and fixes are not on the map: they have no real location.</p></div></details>`;
+    const lic = d.news?.length ? TR('Official alerts: CISA (US Government work, public domain) and NCSC, used under the ', 'Офіційні попередження: CISA (робота уряду США, суспільне надбання) і NCSC за ліцензією ', 'Oficjalne ostrzeżenia: CISA (utwór rządu USA, domena publiczna) i NCSC na licencji ') + '<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>. ' : '';
+    const cc4 = `HIBP${d.sources.ransomlook?.n ? ', RansomLook' : ''}${d.sources.ghsa?.n ? TR(' and GitHub Advisory Database', ' і GitHub Advisory Database', ' i GitHub Advisory Database') : ''}`;
+    const srcs = used.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ');
+    const nvd = '<a href="https://nvd.nist.gov/" target="_blank" rel="noopener">NVD</a>', epss = '<a href="https://www.first.org/epss/" target="_blank" rel="noopener">FIRST EPSS</a>', dbip = d.sources.threatfox?.ok ? '<a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a>' : '';
+    const sec = d.sources.sec?.n;
+    const about = TR(
+      `<p class="by"><b>About.</b> Hack Map shows what got hacked in the last 30 days, from ${used.length + 2} open sources, updated daily.</p><p>Collected ${utc(d.generated)} from ${srcs}, with severity and products from ${nvd} and chance of attack from ${epss}${dbip ? `, IP location by ${dbip}` : ''}. ${lic}${cc4} data is CC BY 4.0; EUVD © ENISA; CISA ICS advisories are summarised, vendor terms apply to their texts. The My software catalogue lists vendors from the CISA Known Exploited Vulnerabilities catalogue. Ransomware claims are the groups' own statements, not confirmed breaches.${sec ? ' Breaches marked “Confirmed by the company to the SEC” come from public US filings (Form 8-K, Item 1.05).' : ''} Borders: Natural Earth. Points sit near the country centre, not at the exact site. Flaws and fixes are not on the map: they have no real location.</p>`,
+      `<p class="by"><b>Про карту.</b> Hack Map показує, що зламали за останні 30 днів, з ${used.length + 2} відкритих джерел, оновлюється щодня.</p><p>Зібрано ${utc(d.generated)} з ${srcs}; критичність і продукти — з ${nvd}, шанс атаки — з ${epss}${dbip ? `, розташування IP — від ${dbip}` : ''}. ${lic}Дані ${cc4} — CC BY 4.0; EUVD © ENISA; бюлетені CISA ICS переказано коротко, на їхні тексти діють умови вендорів. Каталог «Моє ПЗ» містить вендорів із каталогу CISA Known Exploited Vulnerabilities. Заяви вимагачів — це слова самих груп, а не підтверджені зломи.${sec ? ' Витоки з позначкою «Підтверджено компанією в SEC» взято з публічних звітів у США (Form 8-K, Item 1.05).' : ''} Кордони: Natural Earth. Точки стоять біля центру країни, а не на точному місці. Вразливостей і виправлень на мапі немає: у них немає справжнього місця.</p>`,
+      `<p class="by"><b>O mapie.</b> Hack Map pokazuje, co zhakowano w ostatnich 30 dniach, z ${used.length + 2} otwartych źródeł, aktualizowana codziennie.</p><p>Zebrano ${utc(d.generated)} z ${srcs}; krytyczność i produkty z ${nvd}, szansa ataku z ${epss}${dbip ? `, lokalizacja IP od ${dbip}` : ''}. ${lic}Dane ${cc4} są na licencji CC BY 4.0; EUVD © ENISA; biuletyny CISA ICS są streszczone, do ich tekstów stosują się warunki dostawców. Katalog „Moje oprogramowanie” zawiera dostawców z katalogu CISA Known Exploited Vulnerabilities. Deklaracje ransomware to słowa samych grup, a nie potwierdzone włamania.${sec ? ' Wycieki oznaczone „Potwierdzone przez firmę w SEC” pochodzą z publicznych zgłoszeń w USA (Form 8-K, Item 1.05).' : ''} Granice: Natural Earth. Punkty stoją przy środku kraju, a nie w dokładnym miejscu. Luk i poprawek nie ma na mapie: nie mają rzeczywistej lokalizacji.</p>`);
+    $('src').innerHTML = `<details><summary>${TR(`Updated ${ago(d.generated)} · Sources · About`, `Оновлено ${ago(d.generated)} · Джерела · Про карту`, `Zaktualizowano ${ago(d.generated)} · Źródła · O mapie`)}</summary><div class="pop">${about}</div></details>`;
     if (!$('src').dataset.wired) { $('src').dataset.wired = 1;
       document.addEventListener('click', (ev) => { const dt = $('src').querySelector('details[open]'); if (dt && !dt.contains(ev.target)) dt.open = false; });
       document.addEventListener('keydown', (ev) => { const dt = $('src').querySelector('details[open]'); if (ev.key === 'Escape' && dt) { dt.open = false; dt.querySelector('summary').focus(); } });
