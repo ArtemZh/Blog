@@ -1,0 +1,74 @@
+/* Стаття 46: «Ліміти для медиків». Доповнення до tokens/style/threebody. Світла тема, як увесь блог. */
+:root{--surface:#fff;--accent:var(--act);--accent-soft:var(--act-soft);--ink2:var(--ink-2);--ink3:var(--ink-3);--rule2:var(--paper-2);
+  --s1:var(--c-blue);--s2:var(--c-clay);--s3:var(--c-teal);--s4:var(--c-gold);--s5:var(--c-magenta);--s6:var(--c-green);--s7:var(--c-purple);--s8:var(--gone);
+  --q1:#e3ebfb;--q2:#bfd0f3;--q3:#93b1ea;--q4:#6a92e2;--q5:#4678dc;--q6:#2f5cb8;--q7:#1d3f86;--neutral:#d5d8de}
+.badge{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:3px 6px;border-radius:4px;margin:0 2px;vertical-align:.1em;white-space:nowrap}
+.badge.fact{background:color-mix(in srgb,var(--c-teal) 14%,transparent);color:var(--c-teal)}
+.badge.disp{background:color-mix(in srgb,#D9A21B 18%,transparent);color:#8a6406}
+.badge.est{background:var(--c-blue-s);color:#2f5cb8}
+.ml-hero .hero3__img{object-position:right center}
+@media(max-width:860px){.ml-hero{height:auto!important;min-height:440px;display:flex;flex-direction:column;justify-content:flex-end}
+  .ml-hero .hero3__txt{position:relative;top:auto;left:0!important;right:auto;transform:none;padding:200px 20px 18px;max-width:none}}
+.ml-meta{font:500 12px var(--mono);color:var(--ink-3)}
+.ml-prose{max-width:74ch}
+.ml-prose p{max-width:74ch}
+.sec h3{color:var(--ink)}
+.ml-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+.ml-tile{border:1px solid var(--rule);border-radius:var(--r-md);background:var(--paper);padding:14px 16px;min-width:0}
+.ml-tile .big{font:700 30px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ml-tile .rng{font:500 11.5px var(--mono);color:var(--ink-3);margin-top:4px}
+.ml-tile .lab{font-size:13px;color:var(--ink-2);margin-top:8px;line-height:1.4}
+.ml-fig{border:1px solid var(--rule);border-radius:var(--r-md);background:var(--ground);padding:14px 16px;margin:16px 0 6px;min-width:0}
+.ml-ttl{font:600 14px var(--sans);color:var(--ink);margin-bottom:2px}
+.ml-sub{font-size:12.5px;color:var(--ink-3);margin-bottom:10px}
+.ml-cap{font-size:12.5px;color:var(--ink-2);margin-top:10px;line-height:1.45;max-width:none}
+.ml-scroll{overflow-x:auto}
+.ml-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ml-two>*{min-width:0}
+@media(max-width:900px){.ml-two{grid-template-columns:1fr}}
+.ml-fig svg text{font-family:var(--sans);fill:var(--ink-2)}
+.ml-fig svg .ax text{font-size:11px;fill:var(--ink-3)}
+.ml-fig svg .ax path,.ml-fig svg .ax line{stroke:var(--rule-2)}
+.ml-fig svg .grid line{stroke:var(--paper-2)}
+.ml-controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--ink-2)}
+.ml-seg{display:inline-flex;border:1px solid var(--rule);border-radius:var(--r-sm);overflow:hidden}
+.ml-seg button{font:500 12.5px var(--sans);background:var(--ground);color:var(--ink-2);border:0;padding:6px 11px;cursor:pointer;min-height:30px}
+.ml-seg button+button{border-left:1px solid var(--rule)}
+.ml-seg button[aria-pressed="true"]{background:var(--act-soft);color:var(--act)}
+.ml-fig table{border-collapse:collapse;width:100%;font-size:13px}
+.ml-fig th,.ml-fig td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--paper-2);vertical-align:top;color:var(--ink-2)}
+.ml-fig th{font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--rule)}
+.ml-fig td.n,.ml-fig th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ml-tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font:500 12px/1.45 var(--sans);padding:7px 10px;border-radius:var(--r-sm);max-width:270px;z-index:80;opacity:0;transition:opacity .12s}
+.ml-calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+@media(max-width:860px){.ml-calc{grid-template-columns:1fr}}
+.ml-calc label{display:block;font-size:12.5px;color:var(--ink-2);margin:8px 0 4px}
+.ml-calc input[type=number],.ml-calc select{font:inherit;font-size:13px;border:1px solid var(--rule-2);border-radius:var(--r-sm);padding:5px 8px;min-height:32px;width:100%;background:var(--ground);color:var(--ink)}
+.ml-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.ml-contract{border:1px solid var(--rule);border-radius:var(--r-sm);padding:8px 10px;margin-bottom:8px;background:var(--paper)}
+.ml-contract .ml-row>*{flex:1 1 100px;min-width:0}
+.ml-contract .ml-row label{display:flex;gap:5px;align-items:center;margin:4px 0}
+.ml-contract .ml-row label input[type=checkbox]{margin:0}
+.ml-res{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--paper-2);font-size:13.5px;color:var(--ink-2)}
+.ml-res span:last-child{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);text-align:right}
+.ml-verdict{font:700 18px var(--sans);margin:12px 0 6px;color:var(--ink)}
+.ml-btn{font:500 12.5px var(--sans);background:var(--ground);color:var(--ink-2);border:1px solid var(--rule-2);border-radius:var(--r-sm);padding:5px 10px;cursor:pointer;min-height:30px}
+.ml-btn.primary{background:var(--act);color:#fff;border-color:var(--act)}
+.ml-fine{font-size:12px;color:var(--ink-3)}
+.ml-img{width:100%;border-radius:var(--r-md);margin:14px 0 4px;display:block;aspect-ratio:16/9;object-fit:cover}
+.sec details{border-top:1px solid var(--paper-2);padding:8px 0}
+.sec summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.ml-standalone .page{margin-left:0}
+@media(max-width:760px){.main{padding-left:16px;padding-right:16px}.hero3{margin-left:-16px;margin-right:-16px}}
+.ml-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:st}
+.ml-steps li{border-top:3px solid var(--c-blue);padding:8px 2px 0;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.ml-steps li.est{border-top-style:dashed;border-top-color:var(--rule-2)}
+.ml-steps .d{display:block;font:600 11px var(--mono);color:var(--ink-3);margin-bottom:3px}
+.ml-steps b{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
+@media(min-width:861px){.ml-hero .hero3__txt{padding-left:4px}}
+
+.ml-maplegend{display:flex;align-items:center;gap:3px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:6px}
+.ml-maplegend>span:first-child{margin-right:8px}
+.ml-maplegend .sw{width:22px;height:10px;border-radius:2px}
+.ml-maplegend .rng{margin-left:8px;font-family:var(--mono)}
+#map svg{display:block;max-width:100%}

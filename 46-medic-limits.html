@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="uk" data-langs="uk en pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Limits for medics · Draft" data-pl="Limity dla medyków · Draft">Ліміти для медиків · Draft</title>
+<meta name="claude:search" content="Interactive research article on Poland's 2026 law capping medics' working hours and pay. A Monte Carlo microsimulation of 141,000 synthetic doctors shows who is affected, how many NFZ hours may be lost by specialty and region, with charts, a forecast table and a personal calculator. Switchable Ukrainian, English and Polish text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/tokens.css?v=20261212d">
+<link rel="stylesheet" href="shared/style.css?v=20261212d">
+<link rel="stylesheet" href="shared/threebody.css?v=20261212d">
+<link rel="stylesheet" href="shared/ml.css?v=20261212d">
+</head>
+<body data-lang-reload>
+<div class="page" id="mlPage">
+<header class="topbar"><a class="brand" href="#top">Ліміти для медиків</a><nav class="toc" id="toc" aria-label="Розділи"><a href="#s0">Коротко</a><a href="#why">Чому</a><a href="#s1">Закон</a><a href="#s2">Сьогодні</a><a href="#s3">Кого зачепить</a><a href="#s4">Реакції</a><a href="#s5">Спеціальності</a><a href="#s6">Регіони</a><a href="#s7">Гроші</a><a href="#s8">Невизначеність</a><a href="#s9">Прогноз</a><a href="#s10">Медсестри</a><a href="#disc">Обговорення</a><a href="#calc">Калькулятор</a><a href="#reg">Припущення</a><a href="#src">Джерела</a></nav></header>
+<main class="main" id="top">
+<header class="hero3 ml-hero">
+    <img class="hero3__img" src="assets/medic-limits/hero.jpg" alt="Нічний лікарняний коридор, на стіні графік чергувань з порожніми клітинками" width="1600" height="687">
+    <div class="hero3__txt">
+      <div class="hero3__kick">Стаття 46 · дослідження · чернетка</div>
+      <h1>Ліміти для медиків</h1>
+      <p class="hero3__sub">Що закон про години й заробітки зробить з лікарями й пацієнтами в Польщі</p>
+    </div>
+  </header>
+  <div class="wrap">
+  <p class="lede lede3">11 грудня 2026 року президент Кароль Навроцький підписав закон, що обмежує години й заробітки медиків у закладах із договором NFZ. Ми зібрали все, що відомо про лікарів, побудували синтетичну популяцію на 141 тисячу людей і <span id="m-runs"></span> разів прогнали її через новий закон: скільки годин прийому може зникнути, де і з якою невизначеністю. Кожне твердження марковано: <span class="badge fact">факт</span> — з реєстру, закону чи офіційної статистики; <span class="badge est">оцінка</span> — результат моделі з діапазоном; <span class="badge disp">припущення</span> — наш вибір там, де даних немає.</p>
+  <p class="ml-meta">Дані станом на 30.11–12.12.2026 · закон ще не опубліковано в Dz.U.</p>
+
+<section class="sec" id="s0">
+  <h2><span class="num">00</span>Коротко, за 30 секунд</h2>
+  <div class="ml-tiles" id="tiles"></div>
+  <div class="ml-prose">
+    <p><b>Кого зачепить.</b> За медіаною 2000 прогонів хоча б одна з нових меж зачепить <b data-q="summary.n_exposed.p50" data-u="n"></b> лікарів із 141 тисячі, що працюють з пацієнтами (90 % інтервал: <span data-q="summary.n_exposed.p5" data-u="n"></span>–<span data-q="summary.n_exposed.p95" data-u="n"></span>). Переважна більшість потрапляє під закон через гроші, а не через години: межа 8 мінімальних зарплат на повний етат договору означає ефективну стелю в середньому близько 237 зл за годину, а в моделі таку ставку мають <b data-q="summary.n_exposed_pay.p50" data-u="n"></b> лікарів. Ліміт двох етатів зачіпає <b data-q="summary.n_exposed_hours.p50" data-u="n"></b>. <span class="badge est">оцінка</span></p>
+    <p><b>Що з годинами.</b> У 2028 році, коли договори вже переписано, а заклади частково знайшли заміну, з системи NFZ зникає близько <b data-q="summary.net_loss_share_2028.p50" data-u="pct"></b> лікарських годин (<span data-q="summary.net_loss_share_2028.p5" data-u="pct"></span>–<span data-q="summary.net_loss_share_2028.p95" data-u="pct"></span>). Це еквівалент <b data-q="summary.net_loss_fte_2028.p50" data-u="n"></b> повних етатів. Частка людей і частка годин різні: зачеплені лікарі працюють більше за середнього, тож їхня втрата важить більше.</p>
+    <p><b>Куди йдуть години.</b> Значна частина не зникає з медицини, а переходить у приватний сектор. Кількість тих, хто достроково йде з професії, мала — сотні, переважно люди 65+. Для пацієнта це означає не «лікарів стало менше», а «лікар той самий, але за прийом тепер платить пацієнт».</p>
+    <p><b>Де тонко.</b> Найбільше годин втрачають спеціальності з дорогими годинами й сильним приватним ринком — радіологія, ортопедія, офтальмологія — та анестезіологія, де ставки найвищі й приватний ринок слабший. Регіонально сильніше страждають воєводства з найменшою кількістю лікарів на мешканця, але це частково наслідок нашого припущення, а не даних.</p>
+    <p><b>Чому вірити обережно.</b> Найбільше результат рухають не дані, а дві невідомі: як лікарі поведуться (скоротять години, перейдуть у приватне чи вийдуть з NFZ) і як швидко заклади знайдуть заміну. Форма розподілу годин, якої ми не знаємо, майже нічого не змінює. Модель не прогнозує черг у днях і шкоди здоров'ю: для цього немає даних.</p>
+  </div>
+</section>
+
+
+<section class="sec" id="why">
+  <h2><span class="num">00·1</span>Звідки взявся закон</h2>
+  <div class="ml-prose">
+    <p>Приводом стали дані про заробітки. У лютому 2026 року AOTMiT уперше зібрала дані про оплату лікарів у закладах із договором NFZ. Відзвітували лише 23 % закладів, і рахували договори, а не людей. Медіана договору спеціаліста — 25 595 зл на місяць, а 625 договорів (1,2 %) перевищували 100 тисяч. <span class="badge fact">факт</span> Цифру 674 особи з доходом понад 100 тисяч на місяць наводила петиція фонду до Міністерства здоров'я в червні 2026 року; ймовірно, вона з того самого масиву AOTMiT, а не окремий підрахунок. <span class="badge fact">факт</span></p>
+    <p>Аргумент уряду простий: NFZ платить надто багато вузькій групі, яка набирає договори в кількох закладах; до цього додають аргумент безпеки пацієнтів при дуже довгих тижнях роботи. Аргумент лікарського самоврядування теж простий: ці люди закривають дірки в графіках, і без них лікарні зупинять відділення. Обидва аргументи правдиві одночасно, і питання лише в пропорціях. Саме ці пропорції й намагається оцінити модель.</p>
+    <p>Скільки насправді лікарів отримують понад 100 тисяч, не знає ніхто. Голова AOTMiT говорив про 5–10 % із приблизно 56 тисяч лікарів на договорах, тобто 2,8–5,6 тисячі людей, якщо підсумувати їхні договори. Президент НІЛ у жовтні 2024 року — про 200–250 осіб. <span class="badge fact">факт</span> Різниця в десятки разів пояснюється насамперед тим, що рахують: один договір чи суму договорів людини. Закон рахує суму — за PESEL.</p>
+    <p>Оцінка регуляторного впливу (OSR) до урядового проєкту, друк 3157, кількісної оцінки наслідків для доступу пацієнтів не містить. <span class="badge fact">факт</span> Тобто офіційного розрахунку, з яким можна було б звірити нашу модель, немає.</p>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <h2><span class="num">01</span>Що саме обмежує закон</h2>
+  <div class="ml-prose">
+    <p>Закон додає нові статті 132aa–132ac до ustawa o świadczeniach opieki zdrowotnej finansowanych ze środków publicznych, а в ustawa o działalności leczniczej змінює правила субпідряду. Остаточний текст ми відновили з друку 3193, поправок третього читання (22.10.2026) і поправок Сенату, які Сейм прийняв 19.11.2026. <span class="badge fact">факт</span></p>
+  </div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Чотири межі, мінімальна зарплата 2027 = 4950 зл</div><div class="ml-sub">Пороги в злотих розраховані з Dz.U. 2026 poz. 1213</div>
+  <table>
+    <thead><tr><th>Межа</th><th>Формула</th><th class="n">2027</th><th>На кого діє</th></tr></thead>
+    <tbody>
+      <tr><td>Години</td><td>2 повні етати разом у всіх закладах</td><td class="n" id="cap-h"></td><td>Усі медичні професії; винятки на ліміт годин не поширюються</td></tr>
+      <tr><td>Ставка за годину</td><td>1/20 мінімальної зарплати</td><td class="n">247,50 зл</td><td>Оплата з коштів NFZ</td></tr>
+      <tr><td>Місяць на один договір</td><td>8 МЗП на етат (12 МЗП з надбавками)</td><td class="n">39 600 / 59 400 зл</td><td>Пропорційно до розміру договору</td></tr>
+      <tr><td>Місяць разом</td><td>16 МЗП з усіх договорів NFZ</td><td class="n">79 200 зл</td><td>Сума по людині (PESEL)</td></tr>
+      <tr><td>Мінімальний договір</td><td>щонайменше ¼ етату в лікарні</td><td class="n" id="cap-q"></td><td>Не діє для чергувань, психіатрії, геріатрії, патоморфології</td></tr>
+    </tbody>
+  </table></div>
+  <div class="ml-fig"><div class="ml-ttl">Як змінювався закон</div><div class="ml-sub">Сейм → Сенат → Сейм → президент → публікація → адаптація</div><div id="law-tl"></div></div>
+  <h3>Що ще в законі</h3>
+  <div class="ml-prose">
+    <p><b>Яка межа спрацьовує першою.</b> На папері межі дві: 1/20 мінімальної зарплати за годину (247,50 зл) і 8 мінімальних зарплат на повний етат договору. Повний етат закон рахує за кожен календарний місяць: 8 годин на кожен робочий день мінус свята, у 2027 році — від 144 до 176 годин. У середньому це 2008 / 12 = 167,3 години, і 8 × 4950 / 167,3 = 236,65 зл. Тобто в середньому стеля ставки для B2B-договору — близько 237 зл за годину, нижча за 247,50 зл. Але в місяці з меншою кількістю робочих днів (січень, травень) першою спрацьовує саме 1/20. Ліміт годин теж місячний: від 288 до 352 годин, 334,7 — середнє. Оплату закон усереднює за розрахунковий період до 4 місяців, тому модель працює із середньорічними величинами. З надбавками (12 мінімальних зарплат) стеля в середньому — близько 355 зл. <span class="badge fact">факт</span> <span class="badge disp">наше прочитання</span></p>
+    <p><b>Відступи.</b> Директор лікарні може дозволити перевищення на 21 день, Президент NFZ — до 6 місяців. Ми припускаємо, що відступи Президента NFZ покриють до чверті перевищень лише у дефіцитних спеціальностях і лише у 2027 році. <span class="badge disp">припущення</span></p>
+    <p><b>Що прибрав Сенат.</b> Сенат запропонував 31 поправку, і Сейм прийняв усі, крім № 15. Мінімальний договір в лікарні — ¼ етату замість ½. Розірвати договір без попередження можна лише тоді, коли медик відмовився від зміни оплати. Адаптація договорів не може знижувати професійну групу чи вимоги до кваліфікації. Окремий розділ про заборони для NFZ вилучено. <span class="badge fact">факт</span></p>
+    <p><b>Субпідряд.</b> Заклад може передати роботу в субпідряд фізичній особі або іншому медичному закладу, але лише якщо цей заклад надає послуги у себе чи на виклику. Це закриває обхід через фірму-посередника, яка лише перепродає години лікарів. <span class="badge fact">факт</span></p>
+  </div>
+  <p class="trap"><b>Не плутати.</b> Винятки (чергування, робота поза звичайними годинами в цілодобових стаціонарах, психіатрія, геріатрія, патоморфологія) звільняють лише від правила ¼ етату й від згоди керівника на роботу в другій лікарні. Ліміти годин і грошей діють і на них. <span class="badge fact">факт</span></p>
+  <p class="trap"><b>Не плутати.</b> У пресі пишуть: «240 зл брутто за годину, а у 2027 році — 247 зл» і «не більше двох етатів, тобто 320 годин на місяць». 240 зл — це 1/20 мінімальної зарплати 2026 року (4806 зл), 247,50 зл — 2027 року (4950 зл). 320 годин — округлення «2 × 160». Закон рахує два повні етати окремо для кожного місяця, і у 2027 році це від 288 до 352 годин. Межі запрацюють уже у 2027 році, тому модель рахує за мінімальною зарплатою 2027-го. <span class="badge fact">факт</span></p>
+  <p class="trap"><b>Важливо.</b> Закон не каже прямо, чи рахувати в ліміт годин приватні години поза NFZ. Сейм відхилив поправки, які б це зафіксували. Тому модель рахує обидва прочитання 50/50 і показує їх окремо. <span class="badge disp">припущення</span></p>
+</section>
+
+<section class="sec" id="s2">
+  <h2><span class="num">02</span>Як лікарі працюють сьогодні</h2>
+  <div class="ml-prose">
+    <p>Реєстру годин лікаря в Польщі немає. Є три окремі джерела: AOTMiT рахує <i>договори</i>, а не людей (і лише в 23 % закладів, що відзвітували), опитування Deloitte дає тиждень у 55 годин як типовий і 37 % тих, хто працює понад 60 годин, а пілот НІЛ і Університету Лазарського каже, скільки в людини роботодавців. <span class="badge fact">факт</span></p>
+    <p>Ми склеїли їх у синтетичну популяцію: кожен «лікар» має спеціальність, воєводство, вік, від 1 до 5 договорів, години й ставку. Ці параметри підібрані так, щоб збігалися з опублікованими цифрами. Це не реальні люди, а правдоподібна сукупність. <span class="badge disp">припущення</span></p>
+  </div>
+  <h3>Що ми знаємо напевно</h3>
+  <div class="ml-prose">
+    <p><b>Скільки лікарів.</b> GUS: 141 193 лікарі працювали безпосередньо з пацієнтами у 2024 році. Центральний реєстр лікарів (CRL) на 30.11.2026 налічує 169 630 лікарів, які практикують (членів палат — 178 864). Це ширша група, вона включає тих, хто не працює з пацієнтами. Модель використовує першу цифру. <span class="badge fact">факт</span></p>
+    <p><b>Скільки годин.</b> Опитування Deloitte 2026 року (1054 лікарі): типовий тиждень — 55 годин, 37,3 % працюють понад 60. Лікарі, які поєднують публічний і приватний сектор, працюють у середньому 62,5 години, тільки в приватному — 51. Старіше дослідження НІЛ 2016–2017 років давало 234 години на місяць разом із чергуваннями. <span class="badge fact">факт</span> Ліміт двох етатів — 335 годин на місяць, або 77 годин на тиждень.</p>
+    <p><b>Скільки роботодавців.</b> Пілот НІЛ і Університету Лазарського 2022 року (248 лікарів): один роботодавець — 40,9 %, два — 27,9 %, три — 19,8 %, чотири й більше — 8,5 %. Вибірка мала, але інших даних немає. <span class="badge fact">факт</span></p>
+    <p><b>Форма договору.</b> Серед спеціалістів, про яких звітували заклади, 73 % працюють на цивільних договорах (B2B), серед лікарів без спеціалізації — 23 %. Частина договорів оплачується за процедуру. Це важливо: якщо оплата — відсоток від виручки NFZ за процедуру, закон фактично змушує переписати модель оплати.</p>
+    <p><b>Чого немає ніде.</b> Спільного розподілу: скільки годин працює людина, яка має три договори, і яка в неї ставка. Від цього залежить відповідь на головне питання — скільки людей одночасно і працюють понад два етати, і заробляють понад 16 мінімальних зарплат. Тому модель перебирає три варіанти цієї невідомої структури.</p>
+  </div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Години на місяць, усі місця роботи</div><div class="ml-sub">Синтетична популяція, середній сценарій хвоста</div><div id="hist-h"></div><div class="ml-cap">Лінія — ліміт 2 етатів. Праворуч від неї ті, кого зачепить ліміт годин, якщо рахувати всі місця роботи.</div></div>
+    <div class="ml-fig"><div class="ml-ttl">Чи збіглося з даними</div><div class="ml-sub">Модель ÷ дані; 1 — точний збіг, зелене — у межах 10 %</div><div id="calib"></div><div class="ml-cap">Кошик договорів 10–15 тис. зл — перевірка, а не ціль. Як години діляться між договорами, у даних немає, тому модель перебирає це як невідоме: що рівніше діляться години, то ближче частка дрібних договорів до 20,6 % в AOTMiT, але то вищі погодинні ставки й більше зачеплених межею оплати. </div></div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2><span class="num">03</span>Кого зачепить</h2>
+  <div class="ml-prose"><p>Один квадрат — 500 лікарів. Колір показує, через яку межу людина потрапляє під закон. Перемикач змінює невідому нам спільну структуру: форму хвоста годин і те, наскільки кількість договорів пов'язана з годинами. Медіана й частка понад 60 годин на тиждень у всіх трьох однакові, а частка понад ліміт годин майже однакова (10–11 %).</p></div>
+  <div class="ml-fig">
+    <div class="ml-controls"><span>Структура:</span><div class="ml-seg" id="seg-pop"></div></div>
+    <div id="grid"></div><div id="grid-leg" class="ml-controls" style="margin-top:10px"></div>
+    <div class="ml-cap" id="grid-cap"></div>
+  </div>
+  <p class="trap"><b>Порівняння з оцінками, яких модель не використовувала.</b> <span id="val-100k"></span></p>
+</section>
+
+<section class="sec" id="s4">
+  <h2><span class="num">04</span>Як лікарі можуть відреагувати</h2>
+  <div class="ml-prose">
+    <p>Кожен лікар, якого зачепив закон, обирає одне з чотирьох: прийняти й скоротити лише надлишок; перенести частину годин у приватний сектор; частково вийти з NFZ; піти з професії. Ймовірність залежить від того, наскільки сильно його обрізали, чи є в його спеціальності приватний ринок і чи йому 65+. <span class="badge disp">припущення</span></p>
+    <p>Як саме лікарі важать ці варіанти, ми не знаємо. Тому є три поведінкові моделі, і Монте-Карло обирає між ними порівну.</p>
+  </div>
+  <div class="ml-fig"><div class="ml-ttl">Що обирають зачеплені лікарі</div><div class="ml-sub">Медіана по прогонах, частка від зачеплених</div><div id="react"></div>
+  <div class="ml-cap">Для порівняння: в опитуванні НІЛ (листопад 2025, 631 повна анкета, не зважене) 45 % збиралися скоротити години, 38 % — перейти в приватний сектор, 22 % — піти з публічного. Відповіді там не взаємовиключні, тому сума більша за 100 %. <span class="badge fact">факт</span></div></div>
+<h3>Що кажуть дослідження про реакцію лікарів</h3>
+  <div class="ml-prose">
+    <p>Як лікарі змінюють години, коли змінюється оплата, вимірювали в багатьох країнах, і відповіді різні. У Норвегії (Baltagi et al., 2005, регістрові дані 1303 лікарів у лікарнях) короткострокова еластичність годин до ставки — близько 0,3: ставка на 10 % менша — години на 3 % менші. Пізніша норвезька модель вибору робочих пакетів (Andreassen et al., 2013) дала значно нижчі агреговані еластичності. В Австралії (Kalb et al., 2018, MABEL) еластичності малі й від'ємні: за вищої ставки лікарі працюють трохи менше. Американське дослідження Rizzo і Blumenthal (1994) показало сильний ефект доходу, що тягне в той самий бік. <span class="badge fact">факт</span></p>
+    <p>Тому в моделі еластичність — від −0,1 до 0,3, і вона майже не впливає на результат. Причина: закон не просто знижує ставку, а ставить жорсткі межі. Реакцію визначає не еластичність, а вибір між кількома дискретними варіантами, і саме тут даних найменше. <span class="badge disp">припущення</span></p>
+    <p>Огляд про подвійну практику (García-Prado, González, 2011) нагадує ще одне: обмеження публічної роботи в багатих країнах зазвичай штовхає лікарів у приватний сектор, а не з професії. Польща з її розвиненим приватним ринком тут ближча до багатих країн.</p>
+    <h3>Порівняння з опитуванням НІЛ</h3>
+    <p>Модель (усі прогони, як на графіку) дає <b data-r="realloc"></b> зачеплених, що переносять години в приватне (опитування — 38 %), і <b data-r="absorb"></b>, що просто скорочують надлишок (опитування: «скоротити години» — 45 %). Різниця частково в тому, що в опитуванні можна було вибрати кілька відповідей, а в моделі — одну. Крім того, опитування не зважене, і відповідали в ньому переважно лікарі на договорах (64,5 %), яких закон зачіпає найбільше. Ми не калібрували модель під це опитування, щоб мати незалежну перевірку. <span class="badge est">оцінка</span></p>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2><span class="num">05</span>Спеціальності: де тонко</h2>
+  <div class="ml-prose"><p>Праворуч угорі — спеціальності, де закон зачіпає багатьох і де лікарям легко піти в приватний сектор. Розмір кола — кількість лікарів. Наведіть, щоб побачити діапазон втрати годин.</p></div>
+  <div class="ml-fig"><div class="ml-ttl">Частка зачеплених × приватний ринок</div><div class="ml-sub">Вісь X — модель, вісь Y — наша експертна оцінка 0–1 <span class="badge disp">припущення</span></div><div id="spec-sc"></div></div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Втрата годин NFZ у 2028, після заміни</div><div class="ml-sub">Медіана й 90 % інтервал, відсортовано</div><div id="spec-bars"></div></div>
+<div class="ml-prose">
+    <p><b>Як читати.</b> Спеціальність у правому верхньому куті — найбільший ризик для доступу: закон зачіпає багатьох, а йти є куди. Правий нижній кут — анестезіологія, неонатологія, невідкладна медицина: зачеплених багато, але приватного ринку майже немає. Тут ризик інший: лікарі лишаються в системі, але скорочують чергування, і графіки сиплються.</p>
+    <p><b>Психіатрія, геріатрія, патоморфологія</b> звільнені лише від правила ¼ етату. Межі годин і грошей на них діють так само.</p>
+    <p><b>Обережно.</b> Індекс приватного ринку й відносні ставки за спеціальностями — наші експертні оцінки, а не дані. AOTMiT публікує оплату за групами кваліфікації, а не за спеціальностями. Ранжування спеціальностей у моделі передусім відображає ці припущення. <span class="badge disp">припущення</span></p>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2><span class="num">06</span>Регіони й пацієнти</h2>
+  <div class="ml-prose">
+    <p>Ми не рахуємо черги в днях: для цього немає даних про те, як години лікарів переходять у прийоми. Замість цього — індекс тиску на доступ: яка частка годин NFZ зникає у воєводстві. Втрата 5 % годин у Мазовії й на Вармії означає різне, бо на одного лікаря у Вармінсько-Мазурському воєводстві припадає 315 мешканців, а в Мазовецькому — 183, у 1,7 раза менше. <span class="badge est">оцінка</span></p>
+  </div>
+  <div class="ml-fig"><div class="ml-ttl">Карта: де тонко</div><div class="ml-sub">Воєводства. Перемикач — що показує колір; наведіть на воєводство, щоб побачити всі числа</div><div class="ml-controls"><div class="ml-seg" id="seg-map"></div></div><div id="map"></div><div id="map-leg" class="ml-maplegend"></div><div class="ml-cap" id="map-cap"></div></div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Втрата годин NFZ, 2028</div><div class="ml-sub">Воєводства, медіана і 90 % інтервал</div><div id="voiv"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Мешканців на одного лікаря</div><div class="ml-sub">CRL 30.11.2026 і GUS 2025 <span class="badge fact">факт</span></div><div id="voiv-dens"></div></div>
+  </div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Спеціальність × воєводство</div><div class="ml-sub">Втрата годин NFZ у 2028, медіана; темніше — більше</div><div id="heat"></div></div>
+  <p class="trap"><b>Не плутати.</b> Регіональний градієнт частково закладений у модель. Ми припустили, що там, де лікарів на мешканця менше, лікарі працюють більше годин і мають вищі ставки (параметр «дефіцит лікарів → більше годин», від 0 до 0,5). Регіональних даних про години й ставки немає, а воєводство в реєстрі — це місце прописки лікаря, не місце роботи. Тому карта показує не «виміряно, що у Вармії гірше», а «якщо дефіцит штовхає до довших годин, то найбільше втратять ці воєводства». Якщо параметр дорівнює нулю, різниця між воєводствами майже зникає. <span class="badge disp">припущення</span></p>
+  <p class="trap"><b>Чого ми не рахуємо.</b> Смертність і наслідки для здоров'я. Втрата годин не переходить у шкоду пацієнтам лінійно: частину прийомів перерозподілять, частину відкладуть, а щось і правда не відбудеться. Будь-яка цифра тут була б вигадкою.</p>
+</section>
+
+<section class="sec" id="s7">
+  <h2><span class="num">07</span>Гроші: три різні гаманці</h2>
+  <div class="ml-prose"><p>Те, що лікар втрачає в NFZ, не означає, що NFZ економить: заклад муситиме когось найняти, а невиконані послуги просто відкладаються. Тому три рахунки показані окремо. Суми — у стабільному стані за рік, мільйони злотих. <span class="badge est">оцінка</span></p></div>
+  <div class="ml-fig"><div class="ml-ttl">Хто скільки втрачає й отримує за рік</div><div class="ml-sub">Медіана, у дужках 90 % інтервал</div><div id="money"></div></div>
+</section>
+
+<section class="sec" id="s8">
+  <h2><span class="num">08</span>Наскільки цьому вірити</h2>
+  <div class="ml-prose"><p>Кожен прогін бере інші значення невідомих параметрів у межах діапазонів із реєстру припущень. Нижче — що найбільше рухає результат.</p></div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Що рухає втрату годин</div><div class="ml-sub">Частковий ранговий коефіцієнт (PRCC)</div><div id="tornado"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Частка дисперсії</div><div class="ml-sub">Індекси Соболя першого порядку на емуляторі</div><div id="sobol"></div><div class="ml-cap" id="sobol-cap"></div></div>
+  </div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Структурні альтернативи</div><div class="ml-sub">Втрата годин 2028: медіана і 90 %</div><div id="struct"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Збіжність</div><div class="ml-sub">Як стабілізується інтервал зі зростанням кількості прогонів</div><div id="conv"></div></div>
+  </div>
+<div class="ml-prose">
+    <p><b>Що це означає.</b> Близько двох третин розкиду результату — це поведінкова модель і швидкість заміни лікарів закладами. Друга за вагою група — скільки годин переходить у приватне та скільки зникає при виході з NFZ. Невідома форма розподілу годин і спірне прочитання закону про приватні години змінюють результат на десяті частки процентного пункту.</p>
+    <p>Для політики з цього випливає практичне: найдешевший спосіб зменшити невизначеність — не нові опитування про години, а моніторинг реакції в перші місяці. Дані про оплату й зайнятість лікарів уже збирає AOTMiT, а закон дає Президенту NFZ доступ до кадрової документації закладів. Якщо ці дані публікуватимуть хоча б агреговано, за пів року після набрання чинності можна буде звузити інтервали в кілька разів.</p>
+    <p>Збіжність: після 1000 прогонів медіана й межі 90 % інтервалу практично не змінюються, тож 2000 прогонів достатньо. Три калібрувальні цілі (типовий тиждень, частка понад 60 годин, медіана договору) модель відтворює точно за побудовою, частку договорів понад 100 тисяч — з точністю до 2 %. Частка роботодавців — вхідний параметр, а не перевірка. Модальний кошик договорів (10–15 тисяч) за середнього припущення модель відтворює лише наполовину: 10 % проти 20,6 % у даних AOTMiT. <b>Найбільша невідома — години на договір.</b> AOTMiT дає оплату за договір, а не години, тож погодинна ставка залежить від того, як лікар ділить години між договорами. Модель перебирає це в усьому правдоподібному діапазоні: типовий договір від ~110 до ~140 годин на місяць, медіанна ставка від ~190 до ~225 зл. Саме це пояснює три чверті розкиду кількості зачеплених межами (індекс Соболя 0,76).</p>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2><span class="num">09</span>Прогноз, зафіксований 12.12.2026</h2>
+  <div class="ml-prose"><p>Ці числа ми не будемо міняти заднім числом. Коли з'являться реальні дані, їх можна буде порівняти з цією таблицею.</p></div>
+  <div class="ml-fig"><div class="ml-ttl">Втрата годин NFZ по роках</div><div class="ml-sub">Медіана, 50 % і 90 % інтервали</div><div id="fan"></div></div>
+  <div class="ml-fig ml-scroll"><table id="fc"></table></div>
+</section>
+
+<section class="sec" id="s10">
+  <h2><span class="num">10</span>Медсестри, акушерки, рятувальники, фізіотерапевти</h2>
+  <img class="ml-img" src="assets/medic-limits/insert.jpg" alt="Медсестринський пост уночі: на столі два бейджі від двох різних лікарень" loading="lazy">
+  <div class="ml-prose" id="nurses"></div>
+</section>
+
+
+<section class="sec" id="disc">
+  <h2><span class="num">10·1</span>Обговорення й обмеження</h2>
+  <div class="ml-prose">
+    <h3>Що з цього випливає</h3>
+    <p><b>Закон зачепить не жменьку людей.</b> Публічна дискусія крутилася довкола кількох сотень чи тисяч лікарів із доходом понад 100 тисяч. Але межа на рівні договору — 8 мінімальних зарплат на етат — зачіпає всіх, чия ставка вища за 237 зл на годину, навіть якщо загальний дохід скромний. За моделлю, таких десятки тисяч. Це найменш обговорений і найважливіший механізм закону. <span class="badge est">оцінка</span></p>
+    <p><b>Головний ризик — перетікання, а не втеча.</b> Модель не бачить масового виходу з професії. Вона бачить перетікання годин з NFZ у приватний сектор. Для пацієнта з грошима нічого не зміниться. Для пацієнта без грошей зміниться доступ.</p>
+    <p><b>2027 рік м'якший, ніж 2028.</b> Закон набирає чинності через місяць після публікації, а на зміну договорів є пів року, тож у 2027 році ефект діє лише частину року. Реальні наслідки варто оцінювати за 2028 рік.</p>
+    <p><b>Що могло б пом'якшити.</b> Модель показує три важелі: швидкість, з якою заклади заміщують години (кожні 10 процентних пунктів заміни прибирають 10 % валової втрати годин), відступи Президента NFZ для дефіцитних спеціальностей і надбавки, що піднімають межу до 12 мінімальних зарплат. Це опис механізмів, а не рекомендація.</p>
+    <h3>Обмеження</h3>
+    <p>1. Популяція синтетична. Вона відтворює опубліковані частки й медіани, але не реальний розподіл конкретних людей. Спільний розподіл годин, договорів і ставок невідомий.</p>
+    <p>2. Дані про оплату (AOTMiT) — лише 23 % закладів, і вони рахують договори, а не людей. Дані про години — опитування, де відповідають ті, хто хоче.</p>
+    <p>3. Поведінкові параметри — експертні оцінки з широкими діапазонами. Три поведінкові моделі дають помітно різні результати.</p>
+    <p>4. Модель статична щодо пропозиції: без нових випускників, міграції, виходу на пенсію за трендом і змін закону. 2029–2030 роки — стрес-тест, а не прогноз.</p>
+    <p>5. Немає моделі попиту й черг: втрата годин — це тиск на доступ, а не кількість невиконаних прийомів чи шкода здоров'ю.</p>
+    <p>6. Спеціальність призначено за першим званням у CRL; лікар із кількома спеціалізаціями порахований один раз.</p>
+    <p>7. Закон ще не опубліковано в Dz.U.; ми відновили текст із друків і поправок. Якщо остаточна редакція відрізнятиметься, розрахунок треба повторити.</p>
+  </div>
+</section>
+
+<section class="sec" id="calc">
+  <h2><span class="num">11</span>Калькулятор: що закон означає для конкретного лікаря</h2>
+  <div class="ml-prose"><p>Введіть свої договори. Зліва — чистий закон (жорстка арифметика), справа — що з цим, імовірно, станеться. Нічого не відправляється, усе рахується у браузері.</p></div>
+  <div class="ml-calc ml-fig">
+    <div>
+      <div id="contracts"></div>
+      <div class="ml-row"><button class="ml-btn" id="add-c">+ договір</button></div>
+      <label><input type="checkbox" id="c-allow"> є надбавки (до 12 МЗП на етат)</label>
+      <label><input type="checkbox" id="c-scope" checked> рахувати в ліміт годин і приватні години</label>
+      <label>Приватні години на місяць, поза NFZ <input type="number" id="c-priv" value="0" min="0" max="400" style="width:90px"></label>
+    </div>
+    <div id="c-out"></div>
+  </div>
+</section>
+
+<section class="sec" id="reg">
+  <h2><span class="num">12</span>Реєстр припущень</h2>
+  <div class="ml-prose"><p>Усе, що ми не знайшли в даних, а вирішили самі. Діапазон — це те, що Монте-Карло перебирає. «Вага» — наскільки параметр рухає результат.</p></div>
+  <div class="ml-fig ml-scroll"><table id="reg-t"></table></div>
+</section>
+
+<section class="sec" id="src">
+  <h2><span class="num">13</span>Джерела й метод</h2>
+  <ol class="src29" id="src-l"></ol>
+  <details><summary>Метод докладно</summary><div class="ml-prose" id="method" style="margin-top:10px"></div></details>
+  <p class="ml-fine" id="foot"></p>
+</section>
+  </div>
+</main>
+
+</div>
+<template id="ml-en"><header class="topbar"><a class="brand" href="#top">Limits for medics</a><nav class="toc" id="toc" aria-label="Sections"><a href="#s0">In brief</a><a href="#why">Why</a><a href="#s1">The law</a><a href="#s2">Today</a><a href="#s3">Who</a><a href="#s4">Reactions</a><a href="#s5">Specialties</a><a href="#s6">Regions</a><a href="#s7">Money</a><a href="#s8">Uncertainty</a><a href="#s9">Forecast</a><a href="#s10">Nurses</a><a href="#disc">Discussion</a><a href="#calc">Calculator</a><a href="#reg">Assumptions</a><a href="#src">Sources</a></nav></header>
+<main class="main" id="top">
+<header class="hero3 ml-hero">
+    <img class="hero3__img" src="assets/medic-limits/hero.jpg" alt="A hospital corridor at night, a duty roster with empty cells on the wall" width="1600" height="687">
+    <div class="hero3__txt">
+      <div class="hero3__kick">Article 46 · research · draft</div>
+      <h1>Limits for medics</h1>
+      <p class="hero3__sub">What Poland's law on working hours and pay will do to doctors and patients</p>
+    </div>
+  </header>
+  <div class="wrap">
+  <p class="lede lede3">On 11 December 2026 President Karol Nawrocki signed a law that caps the hours and earnings of medical staff in facilities contracted by the NFZ (the National Health Fund). We collected everything known about Polish doctors, built a synthetic population of 141,000 people and ran it through the new law <span id="m-runs"></span> times to see how many consultation hours may disappear, where, and with what uncertainty. Every statement is labelled: <span class="badge fact">fact</span> — from a register, the law or official statistics; <span class="badge est">estimate</span> — a model result with a range; <span class="badge disp">assumption</span> — our own choice where data are missing.</p>
+  <p class="ml-meta">Data as of 30.11–12.12.2026 · the law has not yet been published in Dz.U. (Journal of Laws)</p>
+
+<section class="sec" id="s0">
+  <h2><span class="num">00</span>In 30 seconds</h2>
+  <div class="ml-tiles" id="tiles"></div>
+  <div class="ml-prose">
+    <p><b>Who is affected.</b> Across the median of 2,000 runs, at least one of the new limits hits <b data-q="summary.n_exposed.p50" data-u="n"></b> of the 141,000 doctors who work with patients (90% interval: <span data-q="summary.n_exposed.p5" data-u="n"></span>–<span data-q="summary.n_exposed.p95" data-u="n"></span>). Most fall under the law because of pay, not hours: the cap of 8 minimum wages per full-time contract means an effective ceiling of about 237 zł per hour on average, and in the model <b data-q="summary.n_exposed_pay.p50" data-u="n"></b> doctors have a higher rate. The two-FTE hours cap affects <b data-q="summary.n_exposed_hours.p50" data-u="n"></b>. <span class="badge est">estimate</span></p>
+    <p><b>What happens to hours.</b> In 2028, once contracts have been rewritten and providers have partly found replacements, about <b data-q="summary.net_loss_share_2028.p50" data-u="pct"></b> of doctors' hours disappear from the NFZ system (<span data-q="summary.net_loss_share_2028.p5" data-u="pct"></span>–<span data-q="summary.net_loss_share_2028.p95" data-u="pct"></span>). That equals <b data-q="summary.net_loss_fte_2028.p50" data-u="n"></b> full-time posts. The share of people and the share of hours differ: affected doctors work more than average, so their loss weighs more.</p>
+    <p><b>Where the hours go.</b> A large part does not leave medicine; they move to the private sector. Early exits from the profession are few — hundreds, mostly people aged 65+. For a patient this means not "fewer doctors" but "the same doctor, except now the patient pays".</p>
+    <p><b>Where it is thin.</b> The specialties losing most hours are those with expensive hours and a strong private market — radiology, orthopaedics, ophthalmology — plus anaesthesiology, where rates are highest and the private market weaker. Regionally, voivodeships with the fewest doctors per resident suffer more, but that is partly a consequence of our assumption, not of data.</p>
+    <p><b>Why to read with care.</b> The result is driven less by data than by two unknowns: how doctors will react (cut hours, move to private practice or leave the NFZ) and how fast providers find replacements. The shape of the hours distribution, which we do not know, changes almost nothing. The model does not forecast waiting times in days or health harm: there are no data for that.</p>
+  </div>
+</section>
+
+
+<section class="sec" id="why">
+  <h2><span class="num">00·1</span>Where the law came from</h2>
+  <div class="ml-prose">
+    <p>The trigger was pay data. In February 2026 AOTMiT (the Polish health technology assessment and tariff agency) for the first time collected pay data for doctors in NFZ-contracted facilities. Only 23% of facilities reported, and contracts were counted, not people. The median specialist contract was 25,595 zł a month, and 625 contracts (1.2%) exceeded 100,000. <span class="badge fact">fact</span> The figure of 674 people earning more than 100,000 a month was cited in a foundation's petition to the Ministry of Health in June 2026; it probably comes from the same AOTMiT dataset rather than a separate count. <span class="badge fact">fact</span></p>
+    <p>The government's argument is simple: the NFZ pays too much to a narrow group that collects contracts at several facilities; a patient-safety argument about very long working weeks is added on top. The medical chamber's argument is just as simple: these people fill gaps in rotas, and without them hospitals will close wards. Both arguments are true at once; the question is only one of proportions. Those proportions are what the model tries to estimate.</p>
+    <p>Nobody actually knows how many doctors earn over 100,000. The head of AOTMiT spoke of 5–10% of roughly 56,000 doctors on contracts, i.e. 2,800–5,600 people once their contracts are summed. The president of the Supreme Medical Chamber (NIL) spoke in October 2024 of 200–250 people. <span class="badge fact">fact</span> The difference of an order of magnitude comes mainly from what is counted: a single contract or the sum of a person's contracts. The law counts the sum — by PESEL (national ID number).</p>
+    <p>The regulatory impact assessment (OSR) attached to the government bill, print 3157, contains no quantitative estimate of the effect on patient access. <span class="badge fact">fact</span> In other words, there is no official calculation to check our model against.</p>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <h2><span class="num">01</span>What exactly the law limits</h2>
+  <div class="ml-prose">
+    <p>The law adds new Articles 132aa–132ac to the Act on Publicly Funded Healthcare Services (ustawa o świadczeniach opieki zdrowotnej finansowanych ze środków publicznych) and changes the subcontracting rules in the Act on Medical Activity. We reconstructed the final text from print 3193, the third-reading amendments (22.10.2026) and the Senate amendments the Sejm accepted on 19.11.2026. <span class="badge fact">fact</span></p>
+  </div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Four limits, minimum wage 2027 = 4,950 zł</div><div class="ml-sub">Thresholds in złoty computed from Dz.U. 2026 item 1213</div>
+  <table>
+    <thead><tr><th>Limit</th><th>Formula</th><th class="n">2027</th><th>Applies to</th></tr></thead>
+    <tbody>
+      <tr><td>Hours</td><td>2 full-time posts across all facilities</td><td class="n" id="cap-h"></td><td>All medical professions; exemptions do not cover the hours cap</td></tr>
+      <tr><td>Hourly rate</td><td>1/20 of the minimum wage</td><td class="n">247.50 zł</td><td>Pay from NFZ funds</td></tr>
+      <tr><td>Monthly, per contract</td><td>8 minimum wages per FTE (12 with allowances)</td><td class="n">39,600 / 59,400 zł</td><td>Pro rata to contract size</td></tr>
+      <tr><td>Monthly, total</td><td>16 minimum wages from all NFZ contracts</td><td class="n">79,200 zł</td><td>Sum per person (PESEL)</td></tr>
+      <tr><td>Minimum contract</td><td>at least ¼ FTE in a hospital</td><td class="n" id="cap-q"></td><td>Not for on-call duty, psychiatry, geriatrics, pathomorphology</td></tr>
+    </tbody>
+  </table></div>
+  <div class="ml-fig"><div class="ml-ttl">How the law changed</div><div class="ml-sub">Sejm → Senate → Sejm → President → publication → adjustment</div><div id="law-tl"></div></div>
+  <h3>What else is in the law</h3>
+  <div class="ml-prose">
+    <p><b>Which limit bites first.</b> On paper there are two: 1/20 of the minimum wage per hour (247.50 zł) and 8 minimum wages per full-time contract. The law counts a full-time post per calendar month: 8 hours per working day minus holidays, between 144 and 176 hours in 2027. On average that is 2,008 / 12 = 167.3 hours, and 8 × 4,950 / 167.3 = 236.65 zł. So on average the rate ceiling for a B2B contract is about 237 zł an hour, below 247.50 zł. But in months with fewer working days (January, May) the 1/20 limit binds first. The hours cap is monthly too: 288 to 352 hours, with 334.7 the average. Pay is averaged over a settlement period of up to 4 months, so the model works with annual averages. With allowances (12 minimum wages) the ceiling is about 355 zł on average. <span class="badge fact">fact</span> <span class="badge disp">our reading</span></p>
+    <p><b>Waivers.</b> A hospital director may allow an excess for 21 days, the NFZ President for up to 6 months. We assume NFZ President waivers cover up to a quarter of excesses, only in shortage specialties and only in 2027. <span class="badge disp">assumption</span></p>
+    <p><b>What the Senate removed.</b> The Senate proposed 31 amendments, and the Sejm accepted all but No. 15. The minimum hospital contract is ¼ FTE instead of ½. A contract can be terminated without notice only if the medic refuses the pay change. Contract adjustment may not lower the professional group or qualification requirements. A separate chapter on NFZ bans was removed. <span class="badge fact">fact</span></p>
+    <p><b>Subcontracting.</b> A facility may subcontract work to a natural person or to another medical provider, but only if that provider delivers the services on its own premises or on call. That closes the workaround through an intermediary firm that merely resells doctors' hours. <span class="badge fact">fact</span></p>
+  </div>
+  <p class="trap"><b>Don't confuse.</b> The exemptions (on-call duty, work outside normal hours in 24-hour inpatient units, psychiatry, geriatrics, pathomorphology) relieve only from the ¼-FTE rule and from the director's consent to work in a second hospital. The hours and pay limits apply to them too. <span class="badge fact">fact</span></p>
+  <p class="trap"><b>Don't confuse.</b> The press writes "240 zł gross per hour, and 247 zł in 2027" and "at most two full-time posts, i.e. 320 hours a month". 240 zł is 1/20 of the 2026 minimum wage (4,806 zł), 247.50 zł that of 2027 (4,950 zł). 320 hours is the round figure "2 × 160". The law counts two full-time posts separately for each month, which in 2027 means 288 to 352 hours. The limits take effect in 2027, so the model uses the 2027 minimum wage. <span class="badge fact">fact</span></p>
+  <p class="trap"><b>Important.</b> The law does not say explicitly whether private hours outside the NFZ count towards the hours cap. The Sejm rejected amendments that would have settled it. So the model counts both readings 50/50 and shows them separately. <span class="badge disp">assumption</span></p>
+</section>
+
+<section class="sec" id="s2">
+  <h2><span class="num">02</span>How doctors work today</h2>
+  <div class="ml-prose">
+    <p>Poland has no register of doctors' hours. There are three separate sources: AOTMiT counts <i>contracts</i>, not people (and only in the 23% of facilities that reported); the Deloitte survey gives a typical week of 55 hours and 37% working over 60 hours; and a pilot by NIL and Lazarski University tells how many employers a person has. <span class="badge fact">fact</span></p>
+    <p>We stitched them into a synthetic population: each "doctor" has a specialty, voivodeship, age, 1 to 5 contracts, hours and a rate. These parameters are tuned to match the published figures. These are not real people but a plausible aggregate. <span class="badge disp">assumption</span></p>
+  </div>
+  <h3>What we know for sure</h3>
+  <div class="ml-prose">
+    <p><b>How many doctors.</b> GUS (Statistics Poland): 141,193 doctors worked directly with patients in 2024. The Central Register of Physicians (CRL) lists 169,630 practising doctors as of 30.11.2026 (178,864 chamber members) — a wider group that includes those who do not work with patients. The model uses the first figure. <span class="badge fact">fact</span></p>
+    <p><b>How many hours.</b> Deloitte survey 2026 (1,054 doctors): a typical week is 55 hours, 37.3% work more than 60. Doctors combining public and private work average 62.5 hours, private-only 51. An older NIL study from 2016–2017 gave 234 hours a month including on-call duty. <span class="badge fact">fact</span> The two-FTE cap is 335 hours a month, or 77 hours a week.</p>
+    <p><b>How many employers.</b> NIL and Lazarski University pilot, 2022 (248 doctors): one employer — 40.9%, two — 27.9%, three — 19.8%, four or more — 8.5%. The sample is small, but there are no other data. <span class="badge fact">fact</span></p>
+    <p><b>Type of contract.</b> Among specialists reported by facilities, 73% work on civil-law (B2B) contracts; among doctors without a specialty, 23%. Some contracts are paid per procedure. This matters: if pay is a percentage of NFZ revenue per procedure, the law in effect forces a new pay model.</p>
+    <p><b>What exists nowhere.</b> The joint distribution: how many hours a person with three contracts works and at what rate. The key question depends on it — how many people both work more than two FTEs and earn more than 16 minimum wages. So the model iterates over three versions of this unknown structure.</p>
+  </div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Hours per month, all workplaces</div><div class="ml-sub">Synthetic population, middle tail scenario</div><div id="hist-h"></div><div class="ml-cap">The line is the two-FTE cap. To its right are those hit by the hours cap if all workplaces are counted.</div></div>
+    <div class="ml-fig"><div class="ml-ttl">Does it match the data</div><div class="ml-sub">Model ÷ data; 1 = exact match, green = within 10%</div><div id="calib"></div><div class="ml-cap">The 10–15k zł contract bin is a check, not a target. How hours are split between contracts is not in the data, so the model varies it as an unknown: the more evenly hours are split, the closer the share of small contracts gets to AOTMiT's 20.6%, but the higher the hourly rates and the more doctors hit the pay cap. </div></div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2><span class="num">03</span>Who is affected</h2>
+  <div class="ml-prose"><p>One square is 500 doctors. The colour shows which limit brings a person under the law. The switch changes the unknown joint structure: the shape of the hours tail and how strongly the number of contracts is linked to hours. The median and the share above 60 hours a week are the same in all three, and the share above the hours cap is almost the same (10–11%).</p></div>
+  <div class="ml-fig">
+    <div class="ml-controls"><span>Structure:</span><div class="ml-seg" id="seg-pop"></div></div>
+    <div id="grid"></div><div id="grid-leg" class="ml-controls" style="margin-top:10px"></div>
+    <div class="ml-cap" id="grid-cap"></div>
+  </div>
+  <p class="trap"><b>Comparison with estimates the model did not use.</b> <span id="val-100k"></span></p>
+</section>
+
+<section class="sec" id="s4">
+  <h2><span class="num">04</span>How doctors may react</h2>
+  <div class="ml-prose">
+    <p>Each affected doctor chooses one of four: accept and cut only the excess; move part of their hours to the private sector; partly leave the NFZ; leave the profession. The probability depends on how hard they were cut, whether their specialty has a private market, and whether they are 65+. <span class="badge disp">assumption</span></p>
+    <p>We do not know how doctors weigh these options. So there are three behavioural models, and the Monte Carlo picks between them equally.</p>
+  </div>
+  <div class="ml-fig"><div class="ml-ttl">What affected doctors choose</div><div class="ml-sub">Median across runs, share of affected</div><div id="react"></div>
+  <div class="ml-cap">For comparison: in the NIL survey (November 2025, 631 complete responses, unweighted) 45% planned to cut hours, 38% to move to the private sector, 22% to leave the public system. Answers there are not mutually exclusive, so the total exceeds 100%. <span class="badge fact">fact</span></div></div>
+<h3>What research says about doctors' reactions</h3>
+  <div class="ml-prose">
+    <p>How doctors change their hours when pay changes has been measured in many countries, with different answers. In Norway (Baltagi et al., 2005, register data on 1,303 hospital doctors) the short-run elasticity of hours to the wage is about 0.3: a 10% lower rate means 3% fewer hours. A later Norwegian job-package choice model (Andreassen et al., 2013) gave much lower aggregate elasticities. In Australia (Kalb et al., 2018, MABEL) elasticities are small and negative: at a higher rate doctors work slightly less. The US study by Rizzo and Blumenthal (1994) found a strong income effect pulling the same way. <span class="badge fact">fact</span></p>
+    <p>So in the model the elasticity ranges from −0.1 to 0.3, and it barely affects the result. The reason: the law does not just lower the rate, it sets hard limits. The reaction is driven not by elasticity but by a choice between a few discrete options — exactly where data are scarcest. <span class="badge disp">assumption</span></p>
+    <p>A review of dual practice (García-Prado and González, 2011) adds one more point: restricting public work in rich countries usually pushes doctors into the private sector, not out of the profession. Poland, with its developed private market, is closer to rich countries here.</p>
+    <h3>Comparison with the NIL survey</h3>
+    <p>The model (all runs, as in the chart) gives <b data-r="realloc"></b> of affected doctors moving hours to private practice (survey: 38%) and <b data-r="absorb"></b> simply cutting the excess (survey, "cut hours": 45%). Part of the difference is that the survey allowed several answers and the model only one. Also, the survey is unweighted, and its respondents were mostly doctors on contracts (64.5%), whom the law hits hardest. We did not calibrate the model to this survey, so that it remains an independent check. <span class="badge est">estimate</span></p>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2><span class="num">05</span>Specialties: where it is thin</h2>
+  <div class="ml-prose"><p>Top right are specialties where the law hits many and doctors can easily move to the private sector. Circle size is the number of doctors. Hover to see the range of hours lost.</p></div>
+  <div class="ml-fig"><div class="ml-ttl">Share affected × private market</div><div class="ml-sub">X axis — model, Y axis — our expert score 0–1 <span class="badge disp">assumption</span></div><div id="spec-sc"></div></div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">NFZ hours lost in 2028, after replacement</div><div class="ml-sub">Median and 90% interval, sorted</div><div id="spec-bars"></div></div>
+<div class="ml-prose">
+    <p><b>How to read it.</b> A specialty in the top-right corner is the biggest risk to access: many are affected and there is somewhere to go. The bottom-right corner is anaesthesiology, neonatology, emergency medicine: many affected but almost no private market. The risk there is different: doctors stay in the system but cut on-call shifts, and rotas fall apart.</p>
+    <p><b>Psychiatry, geriatrics, pathomorphology</b> are exempt only from the ¼-FTE rule. The hours and pay limits apply to them just the same.</p>
+    <p><b>Caution.</b> The private-market index and relative rates by specialty are our expert estimates, not data. AOTMiT publishes pay by qualification group, not by specialty. The ranking of specialties in the model mainly reflects these assumptions. <span class="badge disp">assumption</span></p>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2><span class="num">06</span>Regions and patients</h2>
+  <div class="ml-prose">
+    <p>We do not compute waiting times in days: there are no data on how doctors' hours turn into appointments. Instead we use an access-pressure index: the share of NFZ hours lost in a voivodeship. A 5% loss of hours in Masovia and in Warmia means different things: in Warmian-Masurian Voivodeship there are 315 residents per doctor, in Masovian 183, 1.7 times fewer. <span class="badge est">estimate</span></p>
+  </div>
+  <div class="ml-fig"><div class="ml-ttl">Map: where it is thin</div><div class="ml-sub">Voivodeships. The switch sets what the colour shows; hover a voivodeship to see all the numbers</div><div class="ml-controls"><div class="ml-seg" id="seg-map"></div></div><div id="map"></div><div id="map-leg" class="ml-maplegend"></div><div class="ml-cap" id="map-cap"></div></div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">NFZ hours lost, 2028</div><div class="ml-sub">Voivodeships, median and 90% interval</div><div id="voiv"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Residents per doctor</div><div class="ml-sub">CRL 30.11.2026 and GUS 2025 <span class="badge fact">fact</span></div><div id="voiv-dens"></div></div>
+  </div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Specialty × voivodeship</div><div class="ml-sub">NFZ hours lost in 2028, median; darker = more</div><div id="heat"></div></div>
+  <p class="trap"><b>Don't confuse.</b> The regional gradient is partly built into the model. We assumed that where there are fewer doctors per resident, doctors work longer hours and have higher rates (the parameter "doctor shortage → more hours", from 0 to 0.5). There are no regional data on hours and rates, and the voivodeship in the register is the doctor's registered residence, not workplace. So the map does not show "measured: Warmia is worse" but "if shortage pushes towards longer hours, these voivodeships lose most". If the parameter is zero, the difference between voivodeships almost disappears. <span class="badge disp">assumption</span></p>
+  <p class="trap"><b>What we do not compute.</b> Mortality and health effects. Lost hours do not translate linearly into patient harm: some appointments will be redistributed, some postponed, and some really will not happen. Any number here would be made up.</p>
+</section>
+
+<section class="sec" id="s7">
+  <h2><span class="num">07</span>Money: three different wallets</h2>
+  <div class="ml-prose"><p>What a doctor loses in the NFZ does not mean the NFZ saves: the facility will have to hire someone, and services not delivered are simply postponed. So the three accounts are shown separately. Amounts are steady-state per year, in millions of złoty. <span class="badge est">estimate</span></p></div>
+  <div class="ml-fig"><div class="ml-ttl">Who loses and gains how much per year</div><div class="ml-sub">Median, 90% interval in brackets</div><div id="money"></div></div>
+</section>
+
+<section class="sec" id="s8">
+  <h2><span class="num">08</span>How much to trust this</h2>
+  <div class="ml-prose"><p>Each run draws different values of unknown parameters within the ranges in the assumptions register. Below is what moves the result most.</p></div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">What drives the loss of hours</div><div class="ml-sub">Partial rank correlation coefficient (PRCC)</div><div id="tornado"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Share of variance</div><div class="ml-sub">First-order Sobol indices on an emulator</div><div id="sobol"></div><div class="ml-cap" id="sobol-cap"></div></div>
+  </div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Structural alternatives</div><div class="ml-sub">Hours lost 2028: median and 90%</div><div id="struct"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Convergence</div><div class="ml-sub">How the interval stabilises as runs increase</div><div id="conv"></div></div>
+  </div>
+<div class="ml-prose">
+    <p><b>What it means.</b> About two thirds of the spread comes from the behavioural model and how fast providers replace doctors. Next come how many hours move to private practice and how many vanish when a doctor partly leaves the NFZ. The unknown shape of the hours distribution and the disputed reading of the law on private hours move the result by tenths of a percentage point.</p>
+    <p>The practical policy takeaway: the cheapest way to reduce uncertainty is not new surveys on hours but monitoring the reaction in the first months. AOTMiT already collects data on doctors' pay and employment, and the law gives the NFZ President access to facilities' staff records. If these data are published, even in aggregate, the intervals could be narrowed several-fold within six months of entry into force.</p>
+    <p>Convergence: after 1,000 runs the median and the 90% bounds barely change, so 2,000 runs are enough. Three calibration targets (typical week, share above 60 hours, median contract) are reproduced exactly by construction, and the share of contracts above 100,000 within 2%. The number of employers is an input, not a check. Under the middle assumption the modal contract bin (10–15 thousand) is reproduced only by half: 10% against 20.6% in the AOTMiT data. <b>The biggest unknown is hours per contract.</b> AOTMiT gives pay per contract, not hours, so the hourly rate depends on how a doctor splits hours between contracts. The model varies this over the whole plausible range: a typical contract of ~110 to ~140 hours a month, a median rate of ~190 to ~225 zł. This explains three quarters of the spread in the number of doctors hit by the limits (Sobol index 0.76).</p>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2><span class="num">09</span>Forecast, frozen on 12.12.2026</h2>
+  <div class="ml-prose"><p>We will not change these numbers retroactively. When real data appear, they can be compared with this table.</p></div>
+  <div class="ml-fig"><div class="ml-ttl">NFZ hours lost by year</div><div class="ml-sub">Median, 50% and 90% intervals</div><div id="fan"></div></div>
+  <div class="ml-fig ml-scroll"><table id="fc"></table></div>
+</section>
+
+<section class="sec" id="s10">
+  <h2><span class="num">10</span>Nurses, midwives, paramedics, physiotherapists</h2>
+  <img class="ml-img" src="assets/medic-limits/insert.jpg" alt="A nurses' station at night: two badges from two different hospitals on the desk" loading="lazy">
+  <div class="ml-prose" id="nurses"></div>
+</section>
+
+
+<section class="sec" id="disc">
+  <h2><span class="num">10·1</span>Discussion and limitations</h2>
+  <div class="ml-prose">
+    <h3>What follows</h3>
+    <p><b>The law will not hit a handful of people.</b> Public debate revolved around a few hundred or a few thousand doctors earning over 100,000. But the per-contract limit — 8 minimum wages per FTE — hits everyone whose rate exceeds 237 zł an hour, even if their total income is modest. According to the model, there are tens of thousands of them. This is the least discussed and most important mechanism of the law. <span class="badge est">estimate</span></p>
+    <p><b>The main risk is drift, not flight.</b> The model sees no mass exit from the profession. It sees hours drifting from the NFZ to the private sector. For a patient with money nothing changes. For a patient without money, access does.</p>
+    <p><b>2027 is milder than 2028.</b> The law enters into force a month after publication, and there are six months to change contracts, so in 2027 the effect applies only for part of the year. The real consequences should be judged on 2028.</p>
+    <p><b>What could soften it.</b> The model shows three levers: how fast providers replace hours (every 10 percentage points of replacement removes 10% of the gross loss of hours), NFZ President waivers for shortage specialties, and allowances that raise the limit to 12 minimum wages. This describes mechanisms; it is not a recommendation.</p>
+    <h3>Limitations</h3>
+    <p>1. The population is synthetic. It reproduces published shares and medians, not the real distribution of specific people. The joint distribution of hours, contracts and rates is unknown.</p>
+    <p>2. Pay data (AOTMiT) cover only 23% of facilities and count contracts, not people. Hours data come from surveys answered by those who choose to.</p>
+    <p>3. Behavioural parameters are expert estimates with wide ranges. The three behavioural models give noticeably different results.</p>
+    <p>4. The model is static on supply: no new graduates, migration, trend retirement or changes to the law. 2029–2030 are a stress test, not a forecast.</p>
+    <p>5. There is no model of demand and queues: lost hours are pressure on access, not a count of missed appointments or health harm.</p>
+    <p>6. Specialty is assigned by the first title in the CRL; a doctor with several specialisations is counted once.</p>
+    <p>7. The law has not yet been published in Dz.U.; we reconstructed the text from prints and amendments. If the final wording differs, the calculation must be repeated.</p>
+  </div>
+</section>
+
+<section class="sec" id="calc">
+  <h2><span class="num">11</span>Calculator: what the law means for one doctor</h2>
+  <div class="ml-prose"><p>Enter your contracts. On the left, the bare law (hard arithmetic); on the right, what is likely to happen. Nothing is sent anywhere; everything is computed in the browser.</p></div>
+  <div class="ml-calc ml-fig">
+    <div>
+      <div id="contracts"></div>
+      <div class="ml-row"><button class="ml-btn" id="add-c">+ contract</button></div>
+      <label><input type="checkbox" id="c-allow"> I have allowances (up to 12 minimum wages per FTE)</label>
+      <label><input type="checkbox" id="c-scope" checked> count private hours towards the hours cap</label>
+      <label>Private hours per month, outside the NFZ <input type="number" id="c-priv" value="0" min="0" max="400" style="width:90px"></label>
+    </div>
+    <div id="c-out"></div>
+  </div>
+</section>
+
+<section class="sec" id="reg">
+  <h2><span class="num">12</span>Assumptions register</h2>
+  <div class="ml-prose"><p>Everything we did not find in data and decided ourselves. The range is what the Monte Carlo iterates over. "Weight" is how much the parameter moves the result.</p></div>
+  <div class="ml-fig ml-scroll"><table id="reg-t"></table></div>
+</section>
+
+<section class="sec" id="src">
+  <h2><span class="num">13</span>Sources and method</h2>
+  <ol class="src29" id="src-l"></ol>
+  <details><summary>Method in detail</summary><div class="ml-prose" id="method" style="margin-top:10px"></div></details>
+  <p class="ml-fine" id="foot"></p>
+</section>
+  </div>
+</main>
+</template>
+<template id="ml-pl"><header class="topbar"><a class="brand" href="#top">Limity dla medyków</a><nav class="toc" id="toc" aria-label="Rozdziały"><a href="#s0">W skrócie</a><a href="#why">Dlaczego</a><a href="#s1">Ustawa</a><a href="#s2">Dziś</a><a href="#s3">Kogo</a><a href="#s4">Reakcje</a><a href="#s5">Specjalności</a><a href="#s6">Regiony</a><a href="#s7">Pieniądze</a><a href="#s8">Niepewność</a><a href="#s9">Prognoza</a><a href="#s10">Pielęgniarki</a><a href="#disc">Dyskusja</a><a href="#calc">Kalkulator</a><a href="#reg">Założenia</a><a href="#src">Źródła</a></nav></header>
+<main class="main" id="top">
+<header class="hero3 ml-hero">
+    <img class="hero3__img" src="assets/medic-limits/hero.jpg" alt="Nocny korytarz szpitalny, na ścianie grafik dyżurów z pustymi polami" width="1600" height="687">
+    <div class="hero3__txt">
+      <div class="hero3__kick">Artykuł 46 · badanie · wersja robocza</div>
+      <h1>Limity dla medyków</h1>
+      <p class="hero3__sub">Co ustawa o godzinach i wynagrodzeniach zrobi z lekarzami i pacjentami w Polsce</p>
+    </div>
+  </header>
+  <div class="wrap">
+  <p class="lede lede3">11 grudnia 2026 roku prezydent Karol Nawrocki podpisał ustawę, która ogranicza godziny pracy i wynagrodzenia medyków w placówkach z umową z NFZ. Zebraliśmy wszystko, co wiadomo o lekarzach, zbudowaliśmy syntetyczną populację 141 tysięcy osób i <span id="m-runs"></span> razy przepuściliśmy ją przez nową ustawę: ile godzin przyjęć może zniknąć, gdzie i z jaką niepewnością. Każde stwierdzenie jest oznaczone: <span class="badge fact">fakt</span> — z rejestru, ustawy lub oficjalnej statystyki; <span class="badge est">szacunek</span> — wynik modelu z przedziałem; <span class="badge disp">założenie</span> — nasz wybór tam, gdzie brak danych.</p>
+  <p class="ml-meta">Dane na 30.11–12.12.2026 · ustawa nie została jeszcze opublikowana w Dz.U.</p>
+
+<section class="sec" id="s0">
+  <h2><span class="num">00</span>W 30 sekund</h2>
+  <div class="ml-tiles" id="tiles"></div>
+  <div class="ml-prose">
+    <p><b>Kogo dotknie.</b> Według mediany z 2000 przebiegów przynajmniej jeden z nowych limitów obejmie <b data-q="summary.n_exposed.p50" data-u="n"></b> spośród 141 tysięcy lekarzy pracujących z pacjentami (przedział 90%: <span data-q="summary.n_exposed.p5" data-u="n"></span>–<span data-q="summary.n_exposed.p95" data-u="n"></span>). Zdecydowana większość podlega ustawie z powodu pieniędzy, a nie godzin: limit 8 płac minimalnych na pełny etat umowy oznacza efektywny pułap średnio około 237 zł za godzinę, a w modelu wyższą stawkę ma <b data-q="summary.n_exposed_pay.p50" data-u="n"></b> lekarzy. Limit dwóch etatów obejmuje <b data-q="summary.n_exposed_hours.p50" data-u="n"></b>. <span class="badge est">szacunek</span></p>
+    <p><b>Co z godzinami.</b> W 2028 roku, gdy umowy są już przepisane, a placówki częściowo znalazły zastępstwa, z systemu NFZ znika około <b data-q="summary.net_loss_share_2028.p50" data-u="pct"></b> godzin lekarskich (<span data-q="summary.net_loss_share_2028.p5" data-u="pct"></span>–<span data-q="summary.net_loss_share_2028.p95" data-u="pct"></span>). To równowartość <b data-q="summary.net_loss_fte_2028.p50" data-u="n"></b> pełnych etatów. Udział osób i udział godzin się różnią: objęci lekarze pracują więcej niż przeciętnie, więc ich strata waży więcej.</p>
+    <p><b>Dokąd idą godziny.</b> Znaczna część nie znika z medycyny, tylko przechodzi do sektora prywatnego. Przedwczesnych odejść z zawodu jest niewiele — setki, głównie osoby 65+. Dla pacjenta oznacza to nie „mniej lekarzy”, lecz „ten sam lekarz, ale za wizytę płaci teraz pacjent”.</p>
+    <p><b>Gdzie jest cienko.</b> Najwięcej godzin tracą specjalności z drogimi godzinami i silnym rynkiem prywatnym — radiologia, ortopedia, okulistyka — oraz anestezjologia, gdzie stawki są najwyższe, a rynek prywatny słabszy. Regionalnie mocniej cierpią województwa z najmniejszą liczbą lekarzy na mieszkańca, ale to częściowo skutek naszego założenia, a nie danych.</p>
+    <p><b>Dlaczego ostrożnie.</b> Wynik zależy bardziej od dwóch niewiadomych niż od danych: jak zareagują lekarze (skrócą godziny, przejdą do prywatnego sektora lub wyjdą z NFZ) i jak szybko placówki znajdą zastępstwa. Kształt rozkładu godzin, którego nie znamy, prawie nic nie zmienia. Model nie prognozuje kolejek w dniach ani szkód zdrowotnych: brak do tego danych.</p>
+  </div>
+</section>
+
+
+<section class="sec" id="why">
+  <h2><span class="num">00·1</span>Skąd się wzięła ustawa</h2>
+  <div class="ml-prose">
+    <p>Impulsem były dane o zarobkach. W lutym 2026 roku AOTMiT po raz pierwszy zebrała dane o wynagrodzeniach lekarzy w placówkach z umową z NFZ. Raport złożyło tylko 23% placówek, a liczono umowy, nie osoby. Mediana umowy specjalisty — 25 595 zł miesięcznie, a 625 umów (1,2%) przekraczało 100 tysięcy. <span class="badge fact">fakt</span> Liczbę 674 osób z dochodem powyżej 100 tysięcy miesięcznie podała petycja fundacji do Ministerstwa Zdrowia w czerwcu 2026 roku; prawdopodobnie pochodzi z tego samego zbioru AOTMiT, a nie z osobnego liczenia. <span class="badge fact">fakt</span></p>
+    <p>Argument rządu jest prosty: NFZ płaci zbyt dużo wąskiej grupie, która zbiera umowy w kilku placówkach; do tego dochodzi argument bezpieczeństwa pacjentów przy bardzo długich tygodniach pracy. Argument samorządu lekarskiego jest równie prosty: ci ludzie łatają grafiki i bez nich szpitale zamkną oddziały. Oba argumenty są prawdziwe jednocześnie, a pytanie dotyczy tylko proporcji. Właśnie te proporcje próbuje oszacować model.</p>
+    <p>Ilu lekarzy naprawdę zarabia ponad 100 tysięcy, nie wie nikt. Prezes AOTMiT mówił o 5–10% z około 56 tysięcy lekarzy na umowach, czyli 2,8–5,6 tysiąca osób po zsumowaniu ich umów. Prezes NIL w październiku 2024 roku — o 200–250 osobach. <span class="badge fact">fakt</span> Różnica rzędu wielkości wynika przede wszystkim z tego, co się liczy: jedną umowę czy sumę umów danej osoby. Ustawa liczy sumę — po numerze PESEL.</p>
+    <p>Ocena skutków regulacji (OSR) do projektu rządowego, druk 3157, nie zawiera ilościowej oceny skutków dla dostępu pacjentów. <span class="badge fact">fakt</span> Nie ma więc oficjalnego wyliczenia, z którym można by porównać nasz model.</p>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <h2><span class="num">01</span>Co dokładnie ogranicza ustawa</h2>
+  <div class="ml-prose">
+    <p>Ustawa dodaje nowe art. 132aa–132ac do ustawy o świadczeniach opieki zdrowotnej finansowanych ze środków publicznych, a w ustawie o działalności leczniczej zmienia zasady udzielania zamówień. Ostateczny tekst odtworzyliśmy z druku 3193, poprawek z trzeciego czytania (22.10.2026) i poprawek Senatu przyjętych przez Sejm 19.11.2026. <span class="badge fact">fakt</span></p>
+  </div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Cztery limity, płaca minimalna 2027 = 4950 zł</div><div class="ml-sub">Progi w złotych wyliczone z Dz.U. 2026 poz. 1213</div>
+  <table>
+    <thead><tr><th>Limit</th><th>Wzór</th><th class="n">2027</th><th>Kogo dotyczy</th></tr></thead>
+    <tbody>
+      <tr><td>Godziny</td><td>2 pełne etaty łącznie we wszystkich placówkach</td><td class="n" id="cap-h"></td><td>Wszystkie zawody medyczne; wyłączenia nie obejmują limitu godzin</td></tr>
+      <tr><td>Stawka godzinowa</td><td>1/20 płacy minimalnej</td><td class="n">247,50 zł</td><td>Wynagrodzenie ze środków NFZ</td></tr>
+      <tr><td>Miesięcznie na umowę</td><td>8 płac minimalnych na etat (12 z dodatkami)</td><td class="n">39 600 / 59 400 zł</td><td>Proporcjonalnie do wymiaru umowy</td></tr>
+      <tr><td>Miesięcznie łącznie</td><td>16 płac minimalnych ze wszystkich umów z NFZ</td><td class="n">79 200 zł</td><td>Suma na osobę (PESEL)</td></tr>
+      <tr><td>Minimalna umowa</td><td>co najmniej ¼ etatu w szpitalu</td><td class="n" id="cap-q"></td><td>Nie dotyczy dyżurów, psychiatrii, geriatrii, patomorfologii</td></tr>
+    </tbody>
+  </table></div>
+  <div class="ml-fig"><div class="ml-ttl">Jak zmieniała się ustawa</div><div class="ml-sub">Sejm → Senat → Sejm → prezydent → publikacja → dostosowanie</div><div id="law-tl"></div></div>
+  <h3>Co jeszcze jest w ustawie</h3>
+  <div class="ml-prose">
+    <p><b>Który limit działa pierwszy.</b> Na papierze są dwa: 1/20 płacy minimalnej za godzinę (247,50 zł) i 8 płac minimalnych na pełny etat umowy. Pełny wymiar ustawa liczy dla każdego miesiąca kalendarzowego: 8 godzin za każdy dzień roboczy minus święta, w 2027 roku od 144 do 176 godzin. Średnio to 2008 / 12 = 167,3 godziny, a 8 × 4950 / 167,3 = 236,65 zł. Średnio pułap stawki dla umowy B2B to więc około 237 zł za godzinę, mniej niż 247,50 zł. Ale w miesiącach z mniejszą liczbą dni roboczych (styczeń, maj) pierwsza działa właśnie 1/20. Limit godzin też jest miesięczny: od 288 do 352 godzin, 334,7 to średnia. Wynagrodzenie ustawa uśrednia w okresie rozliczeniowym do 4 miesięcy, dlatego model operuje średnimi rocznymi. Z dodatkami (12 płac minimalnych) pułap wynosi średnio około 355 zł. <span class="badge fact">fakt</span> <span class="badge disp">nasza interpretacja</span></p>
+    <p><b>Odstępstwa.</b> Dyrektor szpitala może zezwolić na przekroczenie na 21 dni, Prezes NFZ — do 6 miesięcy. Zakładamy, że odstępstwa Prezesa NFZ pokryją do jednej czwartej przekroczeń, tylko w specjalnościach deficytowych i tylko w 2027 roku. <span class="badge disp">założenie</span></p>
+    <p><b>Co usunął Senat.</b> Senat zaproponował 31 poprawek, a Sejm przyjął wszystkie z wyjątkiem nr 15. Minimalna umowa w szpitalu to ¼ etatu zamiast ½. Rozwiązanie umowy bez wypowiedzenia jest możliwe tylko wtedy, gdy medyk odmówi zmiany wynagrodzenia. Dostosowanie umów nie może obniżać grupy zawodowej ani wymagań kwalifikacyjnych. Usunięto osobny rozdział o zakazach dla NFZ. <span class="badge fact">fakt</span></p>
+    <p><b>Podwykonawstwo.</b> Placówka może udzielić zamówienia osobie fizycznej albo innemu podmiotowi leczniczemu, ale tylko jeśli ten udziela świadczeń we własnym zakładzie lub w miejscu wezwania. To zamyka obejście przez firmę pośredniczącą, która jedynie odsprzedaje godziny lekarzy. <span class="badge fact">fakt</span></p>
+  </div>
+  <p class="trap"><b>Nie mylić.</b> Wyłączenia (dyżury, praca poza normalnymi godzinami w całodobowych stacjonarnych zakładach, psychiatria, geriatria, patomorfologia) zwalniają tylko z zasady ¼ etatu i ze zgody kierownika na pracę w drugim szpitalu. Limity godzin i pieniędzy obowiązują także ich. <span class="badge fact">fakt</span></p>
+  <p class="trap"><b>Nie mylić.</b> Media piszą: „240 zł brutto za godzinę, a w 2027 r. 247 zł” i „maksymalnie dwa etaty, czyli 320 godzin miesięcznie”. 240 zł to 1/20 płacy minimalnej z 2026 roku (4806 zł), 247,50 zł — z 2027 roku (4950 zł). 320 godzin to zaokrąglenie „2 × 160”. Ustawa liczy dwa pełne etaty osobno dla każdego miesiąca, co w 2027 roku daje od 288 do 352 godzin. Limity zaczną działać w 2027 roku, dlatego model liczy według płacy minimalnej z 2027 roku. <span class="badge fact">fakt</span></p>
+  <p class="trap"><b>Ważne.</b> Ustawa nie mówi wprost, czy do limitu godzin wliczać prywatne godziny poza NFZ. Sejm odrzucił poprawki, które by to przesądziły. Dlatego model liczy oba odczytania 50/50 i pokazuje je osobno. <span class="badge disp">założenie</span></p>
+</section>
+
+<section class="sec" id="s2">
+  <h2><span class="num">02</span>Jak lekarze pracują dziś</h2>
+  <div class="ml-prose">
+    <p>W Polsce nie ma rejestru godzin pracy lekarzy. Są trzy osobne źródła: AOTMiT liczy <i>umowy</i>, a nie osoby (i tylko w 23% placówek, które złożyły raport), badanie Deloitte podaje typowy tydzień 55 godzin i 37% pracujących ponad 60 godzin, a pilotaż NIL i Uczelni Łazarskiego mówi, ilu pracodawców ma jedna osoba. <span class="badge fact">fakt</span></p>
+    <p>Skleiliśmy je w syntetyczną populację: każdy „lekarz” ma specjalność, województwo, wiek, od 1 do 5 umów, godziny i stawkę. Parametry są dobrane tak, by zgadzały się z opublikowanymi liczbami. To nie są prawdziwi ludzie, lecz wiarygodna zbiorowość. <span class="badge disp">założenie</span></p>
+  </div>
+  <h3>Co wiemy na pewno</h3>
+  <div class="ml-prose">
+    <p><b>Ilu lekarzy.</b> GUS: 141 193 lekarzy pracowało bezpośrednio z pacjentami w 2024 roku. Centralny Rejestr Lekarzy (CRL) na 30.11.2026 liczy 169 630 lekarzy wykonujących zawód (członków izb — 178 864). To szersza grupa, obejmuje też tych, którzy nie pracują z pacjentami. Model używa pierwszej liczby. <span class="badge fact">fakt</span></p>
+    <p><b>Ile godzin.</b> Badanie Deloitte 2026 (1054 lekarzy): typowy tydzień to 55 godzin, 37,3% pracuje ponad 60. Lekarze łączący sektor publiczny i prywatny pracują średnio 62,5 godziny, tylko w prywatnym — 51. Starsze badanie NIL z lat 2016–2017 dawało 234 godziny miesięcznie wraz z dyżurami. <span class="badge fact">fakt</span> Limit dwóch etatów to 335 godzin miesięcznie, czyli 77 godzin tygodniowo.</p>
+    <p><b>Ilu pracodawców.</b> Pilotaż NIL i Uczelni Łazarskiego z 2022 roku (248 lekarzy): jeden pracodawca — 40,9%, dwóch — 27,9%, trzech — 19,8%, czterech i więcej — 8,5%. Próba jest mała, ale innych danych nie ma. <span class="badge fact">fakt</span></p>
+    <p><b>Forma umowy.</b> Wśród specjalistów zgłoszonych przez placówki 73% pracuje na umowach cywilnoprawnych (B2B), wśród lekarzy bez specjalizacji — 23%. Część umów jest rozliczana za procedurę. To ważne: jeśli wynagrodzenie to procent przychodu z NFZ za procedurę, ustawa w praktyce wymusza nowy model rozliczeń.</p>
+    <p><b>Czego nie ma nigdzie.</b> Rozkładu łącznego: ile godzin pracuje osoba z trzema umowami i jaką ma stawkę. Od tego zależy odpowiedź na kluczowe pytanie — ile osób jednocześnie pracuje ponad dwa etaty i zarabia ponad 16 płac minimalnych. Dlatego model przechodzi przez trzy warianty tej nieznanej struktury.</p>
+  </div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Godziny miesięcznie, wszystkie miejsca pracy</div><div class="ml-sub">Populacja syntetyczna, środkowy scenariusz ogona</div><div id="hist-h"></div><div class="ml-cap">Linia to limit 2 etatów. Na prawo od niej są ci, których obejmie limit godzin, jeśli liczyć wszystkie miejsca pracy.</div></div>
+    <div class="ml-fig"><div class="ml-ttl">Czy zgadza się z danymi</div><div class="ml-sub">Model ÷ dane; 1 = dokładna zgodność, zielone = w granicach 10%</div><div id="calib"></div><div class="ml-cap">Przedział umów 10–15 tys. zł to sprawdzenie, a nie cel. Jak godziny dzielą się między umowy, w danych nie ma, więc model traktuje to jako niewiadomą: im równiej dzielą się godziny, tym bliżej udział małych umów do 20,6% w AOTMiT, ale tym wyższe stawki godzinowe i więcej lekarzy objętych limitem wynagrodzenia. </div></div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2><span class="num">03</span>Kogo obejmie</h2>
+  <div class="ml-prose"><p>Jeden kwadrat to 500 lekarzy. Kolor pokazuje, przez który limit dana osoba podlega ustawie. Przełącznik zmienia nieznaną nam strukturę łączną: kształt ogona godzin i to, jak silnie liczba umów wiąże się z godzinami. Mediana i udział powyżej 60 godzin tygodniowo są we wszystkich trzech takie same, a udział powyżej limitu godzin prawie taki sam (10–11%).</p></div>
+  <div class="ml-fig">
+    <div class="ml-controls"><span>Struktura:</span><div class="ml-seg" id="seg-pop"></div></div>
+    <div id="grid"></div><div id="grid-leg" class="ml-controls" style="margin-top:10px"></div>
+    <div class="ml-cap" id="grid-cap"></div>
+  </div>
+  <p class="trap"><b>Porównanie z szacunkami, których model nie używał.</b> <span id="val-100k"></span></p>
+</section>
+
+<section class="sec" id="s4">
+  <h2><span class="num">04</span>Jak lekarze mogą zareagować</h2>
+  <div class="ml-prose">
+    <p>Każdy objęty lekarz wybiera jedną z czterech opcji: zaakceptować i skrócić tylko nadwyżkę; przenieść część godzin do sektora prywatnego; częściowo wyjść z NFZ; odejść z zawodu. Prawdopodobieństwo zależy od tego, jak mocno go przycięto, czy w jego specjalności jest rynek prywatny i czy ma 65+ lat. <span class="badge disp">założenie</span></p>
+    <p>Nie wiemy, jak dokładnie lekarze ważą te opcje. Dlatego są trzy modele zachowań, a Monte Carlo wybiera między nimi po równo.</p>
+  </div>
+  <div class="ml-fig"><div class="ml-ttl">Co wybierają objęci lekarze</div><div class="ml-sub">Mediana z przebiegów, udział wśród objętych</div><div id="react"></div>
+  <div class="ml-cap">Dla porównania: w ankiecie NIL (listopad 2025, 631 pełnych ankiet, bez ważenia) 45% planowało skrócić godziny, 38% — przejść do sektora prywatnego, 22% — odejść z publicznego. Odpowiedzi nie wykluczały się, więc suma przekracza 100%. <span class="badge fact">fakt</span></div></div>
+<h3>Co mówią badania o reakcji lekarzy</h3>
+  <div class="ml-prose">
+    <p>To, jak lekarze zmieniają godziny pracy przy zmianie wynagrodzenia, mierzono w wielu krajach, z różnym skutkiem. W Norwegii (Baltagi i in., 2005, dane rejestrowe 1303 lekarzy szpitalnych) krótkookresowa elastyczność godzin względem stawki wynosi około 0,3: stawka niższa o 10% — godziny niższe o 3%. Późniejszy norweski model wyboru pakietów pracy (Andreassen i in., 2013) dał znacznie niższe elastyczności zagregowane. W Australii (Kalb i in., 2018, MABEL) elastyczności są małe i ujemne: przy wyższej stawce lekarze pracują nieco mniej. Amerykańskie badanie Rizzo i Blumenthala (1994) wykazało silny efekt dochodowy działający w tę samą stronę. <span class="badge fact">fakt</span></p>
+    <p>Dlatego w modelu elastyczność wynosi od −0,1 do 0,3 i prawie nie wpływa na wynik. Powód: ustawa nie tylko obniża stawkę, lecz wprowadza twarde limity. Reakcję wyznacza nie elastyczność, lecz wybór między kilkoma dyskretnymi opcjami — i właśnie tu danych jest najmniej. <span class="badge disp">założenie</span></p>
+    <p>Przegląd o podwójnej praktyce (García-Prado, González, 2011) przypomina o jeszcze jednym: ograniczanie pracy publicznej w bogatych krajach zwykle wypycha lekarzy do sektora prywatnego, a nie z zawodu. Polska z rozwiniętym rynkiem prywatnym jest tu bliżej bogatych krajów.</p>
+    <h3>Porównanie z ankietą NIL</h3>
+    <p>Model (wszystkie przebiegi, jak na wykresie) daje <b data-r="realloc"></b> objętych przenoszących godziny do sektora prywatnego (ankieta — 38%) i <b data-r="absorb"></b> po prostu skracających nadwyżkę (ankieta: „skrócić godziny” — 45%). Różnica wynika częściowo z tego, że w ankiecie można było wybrać kilka odpowiedzi, a w modelu jedną. Ponadto ankieta nie jest ważona, a odpowiadali w niej głównie lekarze na umowach (64,5%), których ustawa dotyka najmocniej. Nie kalibrowaliśmy modelu pod tę ankietę, żeby mieć niezależne sprawdzenie. <span class="badge est">szacunek</span></p>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2><span class="num">05</span>Specjalności: gdzie jest cienko</h2>
+  <div class="ml-prose"><p>W prawym górnym rogu są specjalności, w których ustawa obejmuje wielu lekarzy, a odejście do sektora prywatnego jest łatwe. Wielkość koła to liczba lekarzy. Najedź kursorem, by zobaczyć przedział utraty godzin.</p></div>
+  <div class="ml-fig"><div class="ml-ttl">Udział objętych × rynek prywatny</div><div class="ml-sub">Oś X — model, oś Y — nasza ocena ekspercka 0–1 <span class="badge disp">założenie</span></div><div id="spec-sc"></div></div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Utrata godzin NFZ w 2028, po zastępstwach</div><div class="ml-sub">Mediana i przedział 90%, posortowane</div><div id="spec-bars"></div></div>
+<div class="ml-prose">
+    <p><b>Jak czytać.</b> Specjalność w prawym górnym rogu to największe ryzyko dla dostępu: ustawa obejmuje wielu, a jest dokąd odejść. Prawy dolny róg to anestezjologia, neonatologia, medycyna ratunkowa: objętych jest wielu, ale rynku prywatnego prawie nie ma. Ryzyko jest tu inne: lekarze zostają w systemie, ale skracają dyżury, i grafiki się sypią.</p>
+    <p><b>Psychiatria, geriatria, patomorfologia</b> są zwolnione tylko z zasady ¼ etatu. Limity godzin i pieniędzy obowiązują je tak samo.</p>
+    <p><b>Ostrożnie.</b> Indeks rynku prywatnego i względne stawki według specjalności to nasze oceny eksperckie, a nie dane. AOTMiT publikuje wynagrodzenia według grup kwalifikacji, a nie specjalności. Ranking specjalności w modelu odzwierciedla przede wszystkim te założenia. <span class="badge disp">założenie</span></p>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2><span class="num">06</span>Regiony i pacjenci</h2>
+  <div class="ml-prose">
+    <p>Nie liczymy kolejek w dniach: brak danych o tym, jak godziny lekarzy przekładają się na wizyty. Zamiast tego — indeks presji na dostęp: jaki udział godzin NFZ znika w województwie. Utrata 5% godzin na Mazowszu i na Warmii znaczy co innego: w województwie warmińsko-mazurskim na jednego lekarza przypada 315 mieszkańców, a w mazowieckim 183, czyli 1,7 raza mniej. <span class="badge est">szacunek</span></p>
+  </div>
+  <div class="ml-fig"><div class="ml-ttl">Mapa: gdzie jest cienko</div><div class="ml-sub">Województwa. Przełącznik ustala, co pokazuje kolor; najedź na województwo, by zobaczyć wszystkie liczby</div><div class="ml-controls"><div class="ml-seg" id="seg-map"></div></div><div id="map"></div><div id="map-leg" class="ml-maplegend"></div><div class="ml-cap" id="map-cap"></div></div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Utrata godzin NFZ, 2028</div><div class="ml-sub">Województwa, mediana i przedział 90%</div><div id="voiv"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Mieszkańców na jednego lekarza</div><div class="ml-sub">CRL 30.11.2026 i GUS 2025 <span class="badge fact">fakt</span></div><div id="voiv-dens"></div></div>
+  </div>
+  <div class="ml-fig ml-scroll"><div class="ml-ttl">Specjalność × województwo</div><div class="ml-sub">Utrata godzin NFZ w 2028, mediana; ciemniej = więcej</div><div id="heat"></div></div>
+  <p class="trap"><b>Nie mylić.</b> Gradient regionalny jest częściowo wbudowany w model. Założyliśmy, że tam, gdzie lekarzy na mieszkańca jest mniej, lekarze pracują dłużej i mają wyższe stawki (parametr „niedobór lekarzy → więcej godzin”, od 0 do 0,5). Regionalnych danych o godzinach i stawkach nie ma, a województwo w rejestrze to miejsce zameldowania lekarza, nie pracy. Mapa nie pokazuje więc „zmierzono, że na Warmii jest gorzej”, lecz „jeśli niedobór pcha ku dłuższym godzinom, najwięcej stracą te województwa”. Jeśli parametr jest równy zeru, różnica między województwami prawie znika. <span class="badge disp">założenie</span></p>
+  <p class="trap"><b>Czego nie liczymy.</b> Śmiertelności i skutków zdrowotnych. Utrata godzin nie przekłada się liniowo na szkodę dla pacjentów: część wizyt zostanie przesunięta, część odłożona, a coś faktycznie się nie odbędzie. Każda liczba byłaby tu zmyślona.</p>
+</section>
+
+<section class="sec" id="s7">
+  <h2><span class="num">07</span>Pieniądze: trzy różne portfele</h2>
+  <div class="ml-prose"><p>To, że lekarz traci w NFZ, nie znaczy, że NFZ oszczędza: placówka będzie musiała kogoś zatrudnić, a niewykonane świadczenia są po prostu odkładane. Dlatego trzy rachunki pokazujemy osobno. Kwoty w stanie ustalonym, rocznie, w milionach złotych. <span class="badge est">szacunek</span></p></div>
+  <div class="ml-fig"><div class="ml-ttl">Kto ile traci i zyskuje rocznie</div><div class="ml-sub">Mediana, w nawiasach przedział 90%</div><div id="money"></div></div>
+</section>
+
+<section class="sec" id="s8">
+  <h2><span class="num">08</span>Na ile temu wierzyć</h2>
+  <div class="ml-prose"><p>Każdy przebieg losuje inne wartości nieznanych parametrów w zakresach z rejestru założeń. Poniżej — co najbardziej wpływa na wynik.</p></div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Co napędza utratę godzin</div><div class="ml-sub">Cząstkowy współczynnik korelacji rang (PRCC)</div><div id="tornado"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Udział w wariancji</div><div class="ml-sub">Indeksy Sobola pierwszego rzędu na emulatorze</div><div id="sobol"></div><div class="ml-cap" id="sobol-cap"></div></div>
+  </div>
+  <div class="ml-two">
+    <div class="ml-fig"><div class="ml-ttl">Alternatywy strukturalne</div><div class="ml-sub">Utrata godzin 2028: mediana i 90%</div><div id="struct"></div></div>
+    <div class="ml-fig"><div class="ml-ttl">Zbieżność</div><div class="ml-sub">Jak stabilizuje się przedział wraz z liczbą przebiegów</div><div id="conv"></div></div>
+  </div>
+<div class="ml-prose">
+    <p><b>Co to znaczy.</b> Około dwóch trzecich rozrzutu wyniku to model zachowań i tempo zastępowania lekarzy przez placówki. Następna w kolejności jest grupa: ile godzin przechodzi do sektora prywatnego i ile znika przy wyjściu z NFZ. Nieznany kształt rozkładu godzin i sporne odczytanie ustawy w sprawie godzin prywatnych zmieniają wynik o dziesiąte części punktu procentowego.</p>
+    <p>Praktyczny wniosek dla polityki: najtańszy sposób na zmniejszenie niepewności to nie nowe ankiety o godzinach, lecz monitorowanie reakcji w pierwszych miesiącach. Dane o wynagrodzeniach i zatrudnieniu lekarzy zbiera już AOTMiT, a ustawa daje Prezesowi NFZ dostęp do dokumentacji kadrowej placówek. Jeśli te dane będą publikowane choćby w agregacie, w pół roku po wejściu w życie przedziały da się zawęzić kilkukrotnie.</p>
+    <p>Zbieżność: po 1000 przebiegów mediana i granice przedziału 90% praktycznie się nie zmieniają, więc 2000 przebiegów wystarcza. Trzy cele kalibracji (typowy tydzień, udział powyżej 60 godzin, mediana umowy) model odtwarza dokładnie z konstrukcji, a udział umów powyżej 100 tysięcy — z dokładnością do 2%. Liczba pracodawców to dane wejściowe, a nie sprawdzenie. Przy środkowym założeniu modalny przedział umów (10–15 tysięcy) model odtwarza tylko w połowie: 10% wobec 20,6% w danych AOTMiT. <b>Największa niewiadoma to godziny na umowę.</b> AOTMiT podaje wynagrodzenie za umowę, a nie godziny, więc stawka godzinowa zależy od tego, jak lekarz dzieli godziny między umowy. Model przegląda cały wiarygodny zakres: typowa umowa od ~110 do ~140 godzin miesięcznie, mediana stawki od ~190 do ~225 zł. To wyjaśnia trzy czwarte rozrzutu liczby lekarzy objętych limitami (indeks Sobola 0,76).</p>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2><span class="num">09</span>Prognoza zamrożona 12.12.2026</h2>
+  <div class="ml-prose"><p>Tych liczb nie będziemy zmieniać wstecz. Gdy pojawią się prawdziwe dane, będzie można je porównać z tą tabelą.</p></div>
+  <div class="ml-fig"><div class="ml-ttl">Utrata godzin NFZ według lat</div><div class="ml-sub">Mediana, przedziały 50% i 90%</div><div id="fan"></div></div>
+  <div class="ml-fig ml-scroll"><table id="fc"></table></div>
+</section>
+
+<section class="sec" id="s10">
+  <h2><span class="num">10</span>Pielęgniarki, położne, ratownicy, fizjoterapeuci</h2>
+  <img class="ml-img" src="assets/medic-limits/insert.jpg" alt="Dyżurka pielęgniarek nocą: na biurku dwa identyfikatory z dwóch różnych szpitali" loading="lazy">
+  <div class="ml-prose" id="nurses"></div>
+</section>
+
+
+<section class="sec" id="disc">
+  <h2><span class="num">10·1</span>Dyskusja i ograniczenia</h2>
+  <div class="ml-prose">
+    <h3>Co z tego wynika</h3>
+    <p><b>Ustawa nie dotknie garstki ludzi.</b> Debata publiczna krążyła wokół kilkuset lub kilku tysięcy lekarzy zarabiających ponad 100 tysięcy. Ale limit na poziomie umowy — 8 płac minimalnych na etat — obejmuje każdego, czyja stawka przekracza 237 zł za godzinę, nawet przy skromnym łącznym dochodzie. Według modelu takich osób są dziesiątki tysięcy. To najmniej dyskutowany i najważniejszy mechanizm ustawy. <span class="badge est">szacunek</span></p>
+    <p><b>Główne ryzyko to przepływ, a nie ucieczka.</b> Model nie widzi masowego odejścia z zawodu. Widzi przepływ godzin z NFZ do sektora prywatnego. Dla pacjenta z pieniędzmi nic się nie zmieni. Dla pacjenta bez pieniędzy zmieni się dostęp.</p>
+    <p><b>Rok 2027 łagodniejszy niż 2028.</b> Ustawa wchodzi w życie miesiąc po publikacji, a na zmianę umów jest pół roku, więc w 2027 roku efekt działa tylko przez część roku. Rzeczywiste skutki warto oceniać za rok 2028.</p>
+    <p><b>Co mogłoby złagodzić.</b> Model pokazuje trzy dźwignie: tempo, w jakim placówki zastępują godziny (każde 10 punktów procentowych zastępstw usuwa 10% brutto utraty godzin), odstępstwa Prezesa NFZ dla specjalności deficytowych i dodatki podnoszące limit do 12 płac minimalnych. To opis mechanizmów, a nie rekomendacja.</p>
+    <h3>Ograniczenia</h3>
+    <p>1. Populacja jest syntetyczna. Odtwarza opublikowane udziały i mediany, ale nie rzeczywisty rozkład konkretnych osób. Łączny rozkład godzin, umów i stawek jest nieznany.</p>
+    <p>2. Dane o wynagrodzeniach (AOTMiT) obejmują tylko 23% placówek i liczą umowy, a nie osoby. Dane o godzinach to ankiety, na które odpowiadają chętni.</p>
+    <p>3. Parametry zachowań to oceny eksperckie z szerokimi zakresami. Trzy modele zachowań dają wyraźnie różne wyniki.</p>
+    <p>4. Model jest statyczny po stronie podaży: bez nowych absolwentów, migracji, odejść na emeryturę zgodnie z trendem i zmian ustawy. Lata 2029–2030 to test warunków skrajnych, a nie prognoza.</p>
+    <p>5. Brak modelu popytu i kolejek: utrata godzin to presja na dostęp, a nie liczba niezrealizowanych wizyt czy szkoda zdrowotna.</p>
+    <p>6. Specjalność przypisano według pierwszego tytułu w CRL; lekarz z kilkoma specjalizacjami jest liczony raz.</p>
+    <p>7. Ustawa nie została jeszcze opublikowana w Dz.U.; tekst odtworzyliśmy z druków i poprawek. Jeśli ostateczne brzmienie będzie inne, obliczenia trzeba powtórzyć.</p>
+  </div>
+</section>
+
+<section class="sec" id="calc">
+  <h2><span class="num">11</span>Kalkulator: co ustawa oznacza dla konkretnego lekarza</h2>
+  <div class="ml-prose"><p>Wpisz swoje umowy. Po lewej — czysta ustawa (twarda arytmetyka), po prawej — co prawdopodobnie się stanie. Nic nie jest wysyłane, wszystko liczy się w przeglądarce.</p></div>
+  <div class="ml-calc ml-fig">
+    <div>
+      <div id="contracts"></div>
+      <div class="ml-row"><button class="ml-btn" id="add-c">+ umowa</button></div>
+      <label><input type="checkbox" id="c-allow"> mam dodatki (do 12 płac minimalnych na etat)</label>
+      <label><input type="checkbox" id="c-scope" checked> wliczaj prywatne godziny do limitu godzin</label>
+      <label>Prywatne godziny miesięcznie, poza NFZ <input type="number" id="c-priv" value="0" min="0" max="400" style="width:90px"></label>
+    </div>
+    <div id="c-out"></div>
+  </div>
+</section>
+
+<section class="sec" id="reg">
+  <h2><span class="num">12</span>Rejestr założeń</h2>
+  <div class="ml-prose"><p>Wszystko, czego nie znaleźliśmy w danych i co postanowiliśmy sami. Zakres to to, przez co przechodzi Monte Carlo. „Waga” — na ile parametr wpływa na wynik.</p></div>
+  <div class="ml-fig ml-scroll"><table id="reg-t"></table></div>
+</section>
+
+<section class="sec" id="src">
+  <h2><span class="num">13</span>Źródła i metoda</h2>
+  <ol class="src29" id="src-l"></ol>
+  <details><summary>Metoda szczegółowo</summary><div class="ml-prose" id="method" style="margin-top:10px"></div></details>
+  <p class="ml-fine" id="foot"></p>
+</section>
+  </div>
+</main>
+</template>
+<div class="ml-tip" id="mlTip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="shared/ml-data.js?v=20261212d"></script>
+<script>(function(){var L=['uk','en','pl'],q=new URLSearchParams(location.search).get('lang'),s=null;try{s=localStorage.getItem('pmp-lang')}catch(e){}var l=L.indexOf(q)>=0?q:(L.indexOf(s)>=0?s:'uk');window.PMP_LANG=l;window.D=Object.assign({},DL.shared,DL[l]);D.law=Object.assign({},DL.shared.law,{timeline:DL[l].timeline});if(l!=='uk'){var t=document.getElementById('ml-'+l);if(t)document.getElementById('mlPage').innerHTML=t.innerHTML;}document.documentElement.lang=l;})();</script>
+<script src="shared/lang.js?v=20261025202028"></script>
+<script src="shared/nav.js?v=20261020144826"></script>
+<script src="shared/ml-viz.js?v=20261212d"></script>
+</body>
+</html>
