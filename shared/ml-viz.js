@@ -302,7 +302,7 @@ dotRange("voiv-dens", VV, r => r.pop_per_doc, r => r.name, v => fmt(v), cssv("--
     svg.append("text").attr("x", 0).attr("y", y+32).attr("font-size", 11).attr("fill", cssv("--ink3")).text(`${UF.mln(q.p50)} (${fmt(q.p5)}…${fmt(q.p95)})`);
     svg.append("rect").attr("x",0).attr("y",y-4).attr("width",w).attr("height",rowH-6).attr("fill","transparent").on("mousemove", e => showTip(e, `${lab}<br>${tr("медіана","median","mediana")} ${UF.mln(q.p50)}${tr("/рік","/year","/rok")}<br>90%: ${fmt(q.p5)}…${fmt(q.p95)}`)).on("mouseleave", hideTip);
   });
-  d3.select("#money").append("div").attr("class","ml-cap").html(tr(`Для масштабу: план NFZ на 2027 — понад 200 млрд зл. Від'ємне у закладів означає, що вони платять лікарям менше, навіть з урахуванням заміни. Але невиконані послуги не є «економією»: попит лишається і переходить у черги або в приватні кишені пацієнтів. ${tagE}`, `For scale: the NFZ plan for 2027 exceeds 200 bn zł. A negative value for providers means they pay doctors less, even with replacement. But services not delivered are not "savings": demand remains and moves into queues or patients' own pockets. ${tagE}`, `Dla skali: plan NFZ na 2027 to ponad 200 mld zł. Wartość ujemna u placówek oznacza, że płacą lekarzom mniej, nawet z uwzględnieniem zastępstw. Ale niewykonane świadczenia to nie „oszczędność”: popyt zostaje i przechodzi w kolejki lub do prywatnych kieszeni pacjentów. ${tagE}`));
+  d3.select("#money").append("div").attr("class","ml-cap").html(tr(`Для масштабу: проєкт плану NFZ на 2027 — близько 237 млрд зл доходів. Від'ємне у закладів означає, що вони платять лікарям менше, навіть з урахуванням заміни. Але невиконані послуги не є «економією»: попит лишається і переходить у черги або в приватні кишені пацієнтів. ${tagE}`, `For scale: the the draft NFZ plan for 2027 has about 237 bn zł of revenue. A negative value for providers means they pay doctors less, even with replacement. But services not delivered are not "savings": demand remains and moves into queues or patients' own pockets. ${tagE}`, `Dla skali: projekt planu NFZ na 2027 to około 237 mld zł przychodów. Wartość ujemna u placówek oznacza, że płacą lekarzom mniej, nawet z uwzględnieniem zastępstw. Ale niewykonane świadczenia to nie „oszczędność”: popyt zostaje i przechodzi w kolejki lub do prywatnych kieszeni pacjentów. ${tagE}`));
 })();
 
 /* ---------- 08 sensitivity ---------- */
@@ -380,7 +380,7 @@ const PL = D.paramLabels;
   const last = yrs[yrs.length-1]; svg.append("text").attr("x", x(last.y)+8).attr("y", y(last.p50)+4).attr("font-size", 11).text(pct(last.p50));
   d3.select("#fan").append("div").attr("class","ml-cap").html(tr("2027 — лише частина року (закон набирає чинності через місяць після публікації, а на зміну договорів є ще до 6 місяців). 2029–2030 — стрес-тест: ми не моделюємо нових випускників, міграцію і можливі зміни закону. ", "2027 is only part of the year (the law enters into force a month after publication, and contracts have up to 6 more months to change). 2029–2030 is a stress test: we do not model new graduates, migration or possible changes to the law. ", "2027 to tylko część roku (ustawa wchodzi w życie miesiąc po publikacji, a na zmianę umów jest jeszcze do 6 miesięcy). 2029–2030 to test warunków skrajnych: nie modelujemy nowych absolwentów, migracji ani możliwych zmian ustawy. ") + tagE);
   const F = D.forecast;
-  document.getElementById("fc").innerHTML = `<thead><tr><th>#</th><th>${tr("Показник","Indicator","Wskaźnik")}</th><th class="n">${tr("Медіана","Median","Mediana")}</th><th class="n">90%</th><th>${tr("Як перевірити","How to check","Jak sprawdzić")}</th></tr></thead><tbody>${F.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td><td class="n">${UF[r.unit](r.q.p50)}</td><td class="n">${UF[r.unit](r.q.p5)} – ${UF[r.unit](r.q.p95)}</td><td>${r.check}</td></tr>`).join("")}</tbody>`;
+  document.getElementById("fc").innerHTML = `<thead><tr><th>#</th><th>${tr("Показник","Indicator","Wskaźnik")}</th><th class="n">${tr("Медіана","Median","Mediana")}</th><th class="n">90%</th><th>${tr("Як перевірити","How to check","Jak sprawdzić")}</th></tr></thead><tbody>${F.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td><td class="n">${UF[r.unit](r.q.p50)}${r.was != null && UF[r.unit](r.was) !== UF[r.unit](r.q.p50) ? `<br><span class="ml-was">${tr("було","was","było")} ${UF[r.unit](r.was)}</span>` : ""}</td><td class="n">${UF[r.unit](r.q.p5)} – ${UF[r.unit](r.q.p95)}</td><td>${r.check}</td></tr>`).join("")}</tbody>`;
 })();
 
 /* ---------- 10 nurses ---------- */
@@ -389,17 +389,17 @@ const PL = D.paramLabels;
   const cw = N.cap_week.toLocaleString(LOC,{maximumFractionDigits:1});
   document.getElementById("nurses").innerHTML = tr(`
   <p>Закон стосується всіх медичних професій. Але межі оплати для медсестер, акушерок і рятувальників практично недосяжні: їхні погодинні ставки в NFZ, наскільки нам відомо, у кілька разів нижчі за стелю близько 237 зл на годину. ${tagA} Тому для них важить лише ліміт годин: ${cw} години на тиждень разом у всіх закладах. ${tagF}</p>
-  <p><b>Медсестри й акушерки.</b> У 2024 році з пацієнтами працювали 219 881 медсестра і 28 828 акушерок (GUS). За опитуванням NIPiP (січень 2023), близько 37 % працюють у кількох місцях, а приблизно чверть — 50 годин на тиждень і більше. ${tagF} Скільки працює понад 77 годин, не публікує ніхто. Якщо продовжити відомий розподіл, виходить від ${pct(N.share_lo)} до ${pct(N.share_hi)}: приблизно від ${k(N.nurses[0])} до ${k(N.nurses[1])} медсестер і від ${fmt(N.midwives[0])} до ${fmt(N.midwives[1])} акушерок. Ширина діапазону — це наше незнання хвоста, а не точність. ${tagE}</p>
+  <p><b>Медсестри й акушерки.</b> У 2024 році з пацієнтами працювали 219 881 медсестра і 28 828 акушерок (GUS). За опитуванням NIPiP (січень 2023), 50 годин на тиждень і більше працюють 26,3 % медсестер, 60 і більше — 10,2 %. ${tagF} Скільки працює понад 77 годин, не публікує ніхто. Якщо провести розподіл через ці дві точки й продовжити його далі, виходить від ${pct(N.share_lo)} до ${pct(N.share_hi)}: приблизно від ${k(N.nurses[0])} до ${k(N.nurses[1])} медсестер і від ${fmt(N.midwives[0])} до ${fmt(N.midwives[1])} акушерок. Ширина діапазону — це наше незнання хвоста, а не точність. ${tagE}</p>
   <p>Ризик тут інший, ніж у лікарів: медсестри, які працюють «на дві лікарні», часто закривають нічні зміни. Навіть кілька тисяч людей можуть означати діри в графіках окремих відділень. ${tagA}</p>
   <p><b>Рятувальники медичні.</b> Публічних даних про їхні години ми не знайшли. Відомо лише, що в системі державного рятування поширена робота на кількох договорах. Тому оцінки немає — лише прапорець: цю групу треба виміряти першою, бо швидка допомога не має кому передати години. ${tagA}</p>
   <p><b>Фізіотерапевти.</b> Теж медична професія (62 087 працюють з пацієнтами, GUS 2024). Більшість послуг — амбулаторна реабілітація з низькими ставками; ліміт грошей недосяжний, ліміт годин зачепить одиниць. Окремо не моделюємо. ${tagA}</p>`, `
   <p>The law covers all medical professions. But the pay limits are practically out of reach for nurses, midwives and paramedics: as far as we know, their hourly NFZ rates are several times below the ceiling of about 237 zł an hour. ${tagA} So for them only the hours cap matters: ${cw} hours a week across all facilities. ${tagF}</p>
-  <p><b>Nurses and midwives.</b> In 2024, 219,881 nurses and 28,828 midwives worked with patients (GUS). According to the NIPiP survey (January 2023), about 37% work in more than one place, and roughly a quarter work 50 hours a week or more. ${tagF} Nobody publishes how many work over 77 hours. Extending the known distribution gives ${pct(N.share_lo)} to ${pct(N.share_hi)}: roughly ${k(N.nurses[0])} to ${k(N.nurses[1])} nurses and ${fmt(N.midwives[0])} to ${fmt(N.midwives[1])} midwives. The width of the range reflects our ignorance of the tail, not precision. ${tagE}</p>
+  <p><b>Nurses and midwives.</b> In 2024, 219,881 nurses and 28,828 midwives worked with patients (GUS). According to the NIPiP survey (January 2023), 26.3% of nurses work 50 hours a week or more, and 10.2% work 60 or more. ${tagF} Nobody publishes how many work over 77 hours. Fitting a distribution through these two points and extending it gives ${pct(N.share_lo)} to ${pct(N.share_hi)}: roughly ${k(N.nurses[0])} to ${k(N.nurses[1])} nurses and ${fmt(N.midwives[0])} to ${fmt(N.midwives[1])} midwives. The width of the range reflects our ignorance of the tail, not precision. ${tagE}</p>
   <p>The risk here differs from doctors: nurses who work "for two hospitals" often cover night shifts. Even a few thousand people can mean gaps in the rotas of individual wards. ${tagA}</p>
   <p><b>Paramedics.</b> We found no public data on their hours. All that is known is that work on several contracts is common in the state emergency medical system. So there is no estimate — only a flag: this group should be measured first, because ambulance services have no one to hand hours to. ${tagA}</p>
   <p><b>Physiotherapists.</b> Also a medical profession (62,087 work with patients, GUS 2024). Most services are outpatient rehabilitation at low rates; the pay limit is out of reach and the hours cap will hit only a few. Not modelled separately. ${tagA}</p>`, `
   <p>Ustawa dotyczy wszystkich zawodów medycznych. Ale limity płac są dla pielęgniarek, położnych i ratowników praktycznie nieosiągalne: ich stawki godzinowe w NFZ są, o ile wiemy, kilkukrotnie niższe od pułapu około 237 zł za godzinę. ${tagA} Dlatego dla nich liczy się tylko limit godzin: ${cw} godziny tygodniowo łącznie we wszystkich placówkach. ${tagF}</p>
-  <p><b>Pielęgniarki i położne.</b> W 2024 roku z pacjentami pracowało 219 881 pielęgniarek i 28 828 położnych (GUS). Według ankiety NIPiP (styczeń 2023) około 37% pracuje w kilku miejscach, a mniej więcej jedna czwarta — 50 godzin tygodniowo i więcej. ${tagF} Ile osób pracuje ponad 77 godzin, nikt nie publikuje. Przedłużenie znanego rozkładu daje od ${pct(N.share_lo)} do ${pct(N.share_hi)}: mniej więcej od ${k(N.nurses[0])} do ${k(N.nurses[1])} pielęgniarek i od ${fmt(N.midwives[0])} do ${fmt(N.midwives[1])} położnych. Szerokość przedziału to nasza niewiedza o ogonie, a nie precyzja. ${tagE}</p>
+  <p><b>Pielęgniarki i położne.</b> W 2024 roku z pacjentami pracowało 219 881 pielęgniarek i 28 828 położnych (GUS). Według ankiety NIPiP (styczeń 2023) 50 godzin tygodniowo i więcej pracuje 26,3% pielęgniarek, 60 i więcej — 10,2%. ${tagF} Ile osób pracuje ponad 77 godzin, nikt nie publikuje. Rozkład poprowadzony przez te dwa punkty i przedłużony dalej daje od ${pct(N.share_lo)} do ${pct(N.share_hi)}: mniej więcej od ${k(N.nurses[0])} do ${k(N.nurses[1])} pielęgniarek i od ${fmt(N.midwives[0])} do ${fmt(N.midwives[1])} położnych. Szerokość przedziału to nasza niewiedza o ogonie, a nie precyzja. ${tagE}</p>
   <p>Ryzyko jest tu inne niż u lekarzy: pielęgniarki pracujące „na dwa szpitale” często obsadzają nocne zmiany. Nawet kilka tysięcy osób może oznaczać dziury w grafikach poszczególnych oddziałów. ${tagA}</p>
   <p><b>Ratownicy medyczni.</b> Nie znaleźliśmy publicznych danych o ich godzinach. Wiadomo tylko, że w systemie Państwowego Ratownictwa Medycznego praca na kilku umowach jest powszechna. Dlatego nie ma szacunku — jest tylko flaga: tę grupę trzeba zmierzyć w pierwszej kolejności, bo pogotowie nie ma komu przekazać godzin. ${tagA}</p>
   <p><b>Fizjoterapeuci.</b> To też zawód medyczny (62 087 pracuje z pacjentami, GUS 2024). Większość świadczeń to ambulatoryjna rehabilitacja o niskich stawkach; limit pieniędzy jest nieosiągalny, a limit godzin obejmie pojedyncze osoby. Nie modelujemy ich osobno. ${tagA}</p>`);
@@ -425,8 +425,9 @@ const PL = D.paramLabels;
       const p = c.kind==="b2b" ? c.h*c.rate : +c.rate, frac = c.kind==="b2b" ? c.h/FT : 1;
       const cap = frac * (allow ? 12 : 8) * MW, a = Math.min(p, cap);
       pay += p; allowed += a;
-      if (c.kind==="b2b" && c.rate > Math.min(LAW.hourly, (allow?12:8)*MW/FT)) notes.push(`${tr("договір","contract","umowa")} ${C.indexOf(c)+1}: ${tr("ставка вища за дозволену ефективну","rate above the allowed effective","stawka wyższa niż dozwolona efektywna")} ${fmt(Math.min(LAW.hourly,(allow?12:8)*MW/FT))} ${tr("зл/год","zł/h","zł/godz.")}`);
-      if (c.hosp && c.h < FT/4) notes.push(`${tr("договір","contract","umowa")} ${C.indexOf(c)+1}: ${tr("менше ¼ етату в лікарні — без винятку такий договір заборонено","under ¼ FTE in a hospital — without an exemption such a contract is not allowed","poniżej ¼ etatu w szpitalu — bez wyłączenia taka umowa jest zakazana")}`);
+      const effR = allow ? 12*MW/FT : Math.min(LAW.hourly, 8*MW/FT);
+      if (c.kind==="b2b" && c.rate > effR) notes.push(`${tr("договір","contract","umowa")} ${C.indexOf(c)+1}: ${tr("ставка вища за дозволену ефективну","rate above the allowed effective","stawka wyższa niż dozwolona efektywna")} ${fmt(effR)} ${tr("зл/год","zł/h","zł/godz.")}`);
+      if (c.hosp && c.h < FT/4 && C.filter(x=>x.hosp).length > 1) notes.push(`${tr("договір","contract","umowa")} ${C.indexOf(c)+1}: ${tr("менше ¼ етату в лікарні — якщо це не єдине місце в лікарні й немає винятку, такий договір заборонено","under ¼ FTE in a hospital — unless it is the only hospital job or exempt, such a contract is not allowed","poniżej ¼ etatu w szpitalu — jeśli to nie jedyne miejsce w szpitalu i brak wyłączenia, taka umowa jest zakazana")}`);
     });
     allowed = Math.min(allowed, 16*MW);
     const exP = pay - allowed, hit = exH > 0 || exP > 1;
@@ -501,11 +502,11 @@ const PL = D.paramLabels;
   // metrics: id, label, unit text, has modes, getter(row, mode) -> {v, lo, hi}, formatter, diverging centre
   function metrics(p){
     const m = [];
-    if (p.has_deaths) m.push({id:"gap", lab:tr("Розрив потреби","Need gap","Luka potrzeb"), modes:true, centre:1,
+    if (p.has_gap) m.push({id:"gap", lab:tr("Розрив потреби","Need gap","Luka potrzeb"), modes:true, centre:1,
       f:n2, unit:tr("індекс, Польща = 1","index, Poland = 1","indeks, Polska = 1"),
       get:(r, md) => md === "before" ? {v:r.k8} : md === "after" ? {v:r.k9.p50, lo:r.k9.p5, hi:r.k9.p95} : {v:r.k9.p50 / r.k8 - 1},
       df:sp});
-    m.push({id:"load", lab:tr("Навантаження","Workload","Obciążenie"), modes:true, f:n1,
+    if (!p.no_patients) m.push({id:"load", lab:tr("Навантаження","Workload","Obciążenie"), modes:true, f:n1,
       unit: p.children ? tr("проліковані діти на 1000 год педіатрів","treated children per 1,000 paediatrician hours","leczone dzieci na 1000 godz. pediatrów") : tr("пацієнтів NFZ на 1000 год лікарів","NFZ patients per 1,000 doctor hours","pacjentów NFZ na 1000 godz. lekarzy"),
       get:(r, md) => md === "before" ? {v:r.k5} : md === "after" ? {v:r.k6.p50, lo:r.k6.p5, hi:r.k6.p95} : {v:r.k7}, df:sp});
     m.push({id:"dis", lab:tr("Хвороби","Disease","Choroby"), modes:false, f:n1,
@@ -532,14 +533,14 @@ const PL = D.paramLabels;
   }
   const errEl = document.querySelectorAll('[data-dash="err"]');
   const VB = DS.meta.level_b_validation, mb = DS.meta.level_b_method;
-  if (VB && VB[mb]) errEl.forEach(el => el.textContent = tr(`у середньому ${n1(VB[mb].mean_rel_pct)} % від справжньої кількості у воєводстві (${VB[mb].n_pairs} спеціальностей)`, `on average ${n1(VB[mb].mean_rel_pct)}% of the true number in a voivodeship (${VB[mb].n_pairs} specialties)`, `średnio ${n1(VB[mb].mean_rel_pct)}% prawdziwej liczby w województwie (${VB[mb].n_pairs} specjalności)`));
+  if (VB && VB[mb]) errEl.forEach(el => el.textContent = tr(`середнє відхилення ${n1(VB[mb].mean_rel_pct)} % від кількості у воєводстві (${VB[mb].n_pairs} пар)`, `a mean deviation of ${n1(VB[mb].mean_rel_pct)}% from the number in a voivodeship (${VB[mb].n_pairs} pairs)`, `średnie odchylenie ${n1(VB[mb].mean_rel_pct)}% od liczby w województwie (${VB[mb].n_pairs} par)`));
 
   function draw(){
     const p = P(), MS = metrics(p);
     if (!st.met || !MS.find(m => m.id === st.met)) st.met = MS[0].id;
     const m = MS.find(x => x.id === st.met), md = m.modes ? st.mode : "before";
     segButtons(segM, MS.map(x => [x.id, x.lab]), st.met, id => { st.met = id; draw(); });
-    segButtons(segD, MODES.map(([id, lab]) => [id, lab, !m.modes]), md, id => { st.mode = id; draw(); });
+    segButtons(segD, MODES.map(([id, lab]) => [id, lab]), md, id => { st.mode = id; draw(); }); segD.hidden = !m.modes;
     const rows = p.rows, val = r => m.get(r, md), F = md === "diff" ? m.df : m.f;
     const vals = rows.map(r => val(r).v);
     // choose default selected voivodeship: the one with the highest value
@@ -548,8 +549,16 @@ const PL = D.paramLabels;
     const warn = [];
     if (p.level === "B") warn.push(tr("Розподіл лікарів цієї спеціальності за воєводствами оцінений, а не взятий із реєстру.", "The split of these doctors by voivodeship is estimated, not taken from a register.", "Podział lekarzy tej specjalności na województwa jest szacowany, a nie wzięty z rejestru.") + " " + tagE);
     if (p.private) warn.push(tr("Більшість таких прийомів — приватні; NFZ бачить лише частину хворих.", "Most such visits are private; the NFZ sees only some of the patients.", "Większość takich wizyt jest prywatna; NFZ widzi tylko część chorych."));
-    if (p.weak) warn.push(tr("Слабка зв'язка: ці хвороби ділять хірург, гастроентеролог і терапевт.", "Weak link: these diseases are shared by surgeons, gastroenterologists and internists.", "Słabe powiązanie: te choroby dzielą chirurg, gastroenterolog i internista."));
+    if (p.level === "M") warn.push(tr("Розподіл лікарів за воєводствами взято з панелі МЗ «Mapy potrzeb» (лікарі на 100 тис.): лікар із кількома спеціальностями чи місцями роботи може рахуватися двічі, а значення округлені. Тому беремо лише структуру, а загальну кількість — із CRL.", "The split of doctors by voivodeship comes from the MZ «Mapy potrzeb» panel (doctors per 100,000): a doctor with several specialties or workplaces may be counted twice, and values are rounded. So we take only the structure, and the total from the CRL.", "Podział lekarzy na województwa pochodzi z panelu MZ „Mapy potrzeb” (lekarze na 100 tys.): lekarz z kilkoma specjalnościami lub miejscami pracy może być liczony podwójnie, a wartości są zaokrąglone. Dlatego bierzemy tylko strukturę, a liczbę ogółem — z CRL.") + " " + tagE);
+    const WEAK = {digest: tr("Слабка зв'язка: ці хвороби ділять хірург, гастроентеролог і терапевт.", "Weak link: these diseases are shared by surgeons, gastroenterologists and internists.", "Słabe powiązanie: te choroby dzielą chirurg, gastroenterolog i internista."),
+      resp: tr("Слабка зв'язка: хронічних хворих на легені веде переважно сімейний лікар і терапевт, а не пульмонолог.", "Weak link: chronic lung patients are mostly followed by GPs and internists, not pulmonologists.", "Słabe powiązanie: przewlekle chorych na płuca prowadzi głównie lekarz rodzinny i internista, a nie pulmonolog."),
+      psych: tr("Слабка зв'язка: NFZ приховує малі числа пацієнтів, у психіатрії це до 39 % у воєводстві, тож пацієнтів і навантаження не показуємо. Смерті з психічних розладів — переважно деменція, тому розрив потреби теж не рахуємо.", "Weak link: the NFZ hides small patient counts, in psychiatry up to 39% in a voivodeship, so we show neither patients nor workload. Deaths from mental disorders are mostly dementia, so we do not compute the need gap either.", "Słabe powiązanie: NFZ ukrywa małe liczby pacjentów, w psychiatrii do 39% w województwie, więc nie pokazujemy pacjentów ani obciążenia. Zgony z zaburzeń psychicznych to głównie demencja, więc luki potrzeb też nie liczymy.")};
+    if (p.weak) warn.push(WEAK[p.weak]);
+    if (p.note === "diab") warn.push(tr("Більшість хворих на діабет веде сімейний лікар (POZ), а не діабетолог; до цієї групи також входять щитоподібна залоза й ожиріння.", "Most diabetes patients are followed by a GP (POZ), not a diabetologist; this group also includes thyroid disease and obesity.", "Większość chorych na cukrzycę prowadzi lekarz rodzinny (POZ), a nie diabetolog; ta grupa obejmuje też tarczycę i otyłość."));
+    if (p.has_deaths && !p.has_gap && !p.weak) warn.push(tr("Смертей від цих хвороб мало або вони не є результатом роботи цієї спеціальності, тож розрив потреби не рахуємо; головний показник — навантаження.", "Deaths from these diseases are few or are not an outcome of this specialty, so we do not compute the need gap; the main measure is workload.", "Zgonów z powodu tych chorób jest mało lub nie są wynikiem pracy tej specjalności, więc nie liczymy luki potrzeb; główny wskaźnik to obciążenie."));
     if (!p.has_deaths) warn.push(tr("Смертей від цих хвороб мало, тож розрив потреби не рахуємо; головний показник — навантаження.", "Deaths from these diseases are few, so we do not compute the need gap; the main measure is workload.", "Zgonów z powodu tych chorób jest mało, więc nie liczymy luki potrzeb; główny wskaźnik to obciążenie."));
+    if (!p.no_patients && p.max_suppressed > 0.05) warn.push(tr(`NFZ приховує малі числа пацієнтів; у деяких воєводствах ми оцінили до ${pct(p.max_suppressed,0)} пацієнтів.`, `The NFZ hides small patient counts; in some voivodeships we estimated up to ${pct(p.max_suppressed,0)} of patients.`, `NFZ ukrywa małe liczby pacjentów; w niektórych województwach oszacowaliśmy do ${pct(p.max_suppressed,0)} pacjentów.`) + " " + tagE);
+    if (st.met === "ops") warn.push(tr("Операції: беремо більшу з двох утрат — хірургів або анестезіологів, бо без будь-кого з них операції немає.", "Operations: we take the larger of two losses — surgeons or anaesthetists — since without either there is no operation.", "Operacje: bierzemy większą z dwóch strat — chirurgów lub anestezjologów — bo bez któregokolwiek nie ma operacji.") + " " + tagA);
     document.getElementById("dash-note").innerHTML = warn.join(" ");
     document.getElementById("dash-map-ttl").textContent = `${m.lab}${m.modes ? " · " + MODES.find(x => x[0] === md)[1] : ""}`;
     // colour scale
@@ -584,7 +593,7 @@ const PL = D.paramLabels;
     document.getElementById("dash-leg").innerHTML = `<span>${m.unit}</span>` + col.range().map(c => `<span class="sw" style="background:${c}"></span>`).join("") + `<span class="rng">${F(col.dom[0])} – ${F(col.dom[1])}</span>`;
     function tipHtml(r){
       const lines = MS.map(x => { const xm = x.modes ? md : "before", g = x.get(r, xm), f = xm === "diff" ? x.df : x.f;
-        return `${x.lab}: <b>${f(g.v)}</b>${g.lo != null ? ` <span class="dm-q">(90%: ${f(g.lo)}–${f(g.hi)})</span>` : ""}`; });
+        return `${x.lab}: <b>${f(g.v)}</b>${g.lo != null ? ` <span class="dm-q">(${tr("діапазон моделі","model range","zakres modelu")}: ${f(g.lo)}–${f(g.hi)})</span>` : ""}`; });
       return `<b>${r.v}</b><br>` + lines.join("<br>");
     }
     // ranking: dumbbell before -> after (if metric has modes and mode != diff), else bars
@@ -600,7 +609,7 @@ const PL = D.paramLabels;
     const x = d3.scaleLinear().domain([x0, x1]).nice().range([lm, rw - 46]);
     rs.append("g").attr("class","ax").attr("transform", `translate(0,${rh - 22})`).call(d3.axisBottom(x).ticks(rw < 420 ? 3 : 5).tickFormat(F));
     if (ref != null){ rs.append("line").attr("x1", x(ref)).attr("x2", x(ref)).attr("y1", 2).attr("y2", rh - 22).attr("stroke", cssv("--ink-3")).attr("stroke-dasharray", "3 3");
-      rs.append("text").attr("x", x(ref) + 3).attr("y", 10).attr("font-size", 10).attr("fill", cssv("--ink-3")).text(md === "diff" ? "0" : tr("Польща","Poland","Polska")); }
+      rs.append("text").attr("x", x(ref) + 3).attr("y", 10).attr("font-size", 10).attr("fill", cssv("--ink-3")).text(md === "diff" ? "0" : tr("Польща до закону","Poland before the law","Polska przed ustawą")); }
     sorted.forEach((r, i) => { const y = 6 + i * rowH, g = rs.append("g").attr("data-v", r.v).attr("class", "dm-row" + (r.v === st.v ? " is-sel" : "")).style("cursor","pointer")
         .on("mousemove", e => { hl(r.v); showTip(e, tipHtml(r)); }).on("mouseleave", () => { hl(null); hideTip(); }).on("click", () => pick(r.v));
       g.append("rect").attr("class","bg").attr("x", 0).attr("y", y - 3).attr("width", rw).attr("height", rowH).attr("fill", "transparent");
@@ -617,7 +626,7 @@ const PL = D.paramLabels;
       }
       g.append("text").attr("x", rw - 2).attr("y", y + 11).attr("text-anchor","end").attr("font-size", 11.5).attr("font-variant-numeric","tabular-nums").text(F(v.v));
     });
-    document.getElementById("dash-rank-sub").innerHTML = dumb ? tr("○ до закону → ● 2028, смуга — 90 % інтервал", "○ before the law → ● 2028, band = 90% interval", "○ przed ustawą → ● 2028, pas = przedział 90%") : m.unit;
+    document.getElementById("dash-rank-sub").innerHTML = dumb ? tr("○ до закону → ● 2028, смуга — діапазон моделі", "○ before the law → ● 2028, band = model range", "○ przed ustawą → ● 2028, pas = zakres modelu") : m.unit;
     // scatter: hours per 1000 (x) vs disease (y)
     const sc = d3.select("#dash-sc"); sc.selectAll("*").remove();
     const sw = W("dash-sc"), sh = Math.round(Math.min(360, sw * 0.8)), mg = {l: 46, r: 10, t: 10, b: 34};
@@ -644,30 +653,30 @@ const PL = D.paramLabels;
     document.getElementById("dash-card-ttl").textContent = r.v;
     const cell = (lab, v, tag) => `<div><dt>${lab}</dt><dd>${v} ${tag || ""}</dd></div>`;
     let html = "<dl>";
-    html += cell(p.children ? tr("Діти 0–17","Children 0–17","Dzieci 0–17") : tr("Населення","Population","Ludność"), fmt(r.pop), tagF);
-    html += cell(p.children ? tr("Проліковані на педіатричних відділеннях","Treated on paediatric wards","Leczeni na oddziałach pediatrycznych") : tr("Пацієнти NFZ, 2025 (по закладах)","NFZ patients, 2025 (by provider)","Pacjenci NFZ, 2025 (po placówkach)"), fmt(r.patients), tagF);
+    html += cell(p.children ? tr("Діти 0–17 (оцінка з вікових груп)","Children 0–17 (estimated from age bands)","Dzieci 0–17 (szacunek z grup wieku)") : tr("Населення","Population","Ludność"), fmt(r.pop), p.children ? tagE : tagF);
+    if (!p.no_patients) html += cell(p.children ? tr("Проліковані на педіатричних відділеннях","Treated on paediatric wards","Leczeni na oddziałach pediatrycznych") : tr("Пацієнти NFZ, 2025 (по закладах)","NFZ patients, 2025 (by provider)","Pacjenci NFZ, 2025 (po placówkach)"), fmt(r.patients), tagF);
     if (r.deaths != null) html += cell(tr("Смерті","Deaths","Zgony") + ` ${p.deaths_year}`, `${fmt(r.deaths)} · ${n1(r.k2)} ${tr("на 100 тис.","per 100k","na 100 tys.")}`, tagF);
     if (r.cases != null) html += cell(tr("Нові випадки раку, 2023","New cancer cases, 2023","Nowe zachorowania, 2023"), `${fmt(r.cases)} · ${n1(r.k3)} ${tr("на 100 тис.","per 100k","na 100 tys.")}`, tagF);
     if (r.hosp != null) html += cell(tr("Госпіталізації за розділом МКХ, 2025","Hospitalisations, ICD chapter, 2025","Hospitalizacje, rozdział ICD, 2025"), `${fmt(r.hosp)} · ${n1(r.hosp_per_1000)} ${tr("на 1000","per 1,000","na 1000")}`, tagF);
-    html += cell(tr("Лікарі спеціальності","Doctors of the specialty","Lekarze specjalności"), fmt(r.docs), p.level === "A" ? tagF : tagE);
+    html += cell(tr("Лікарі спеціальності","Doctors of the specialty","Lekarze specjalności"), fmt(r.docs), tagE);
     html += cell(tr("Години NFZ на 1000 мешканців на рік","NFZ hours per 1,000 residents a year","Godz. NFZ na 1000 mieszkańców rocznie"), `${fmt(r.k4)} → ${fmt(pop1000(r, r.hours28.p50))}`, tagE);
-    html += cell(tr("Навантаження, до → 2028","Workload, before → 2028","Obciążenie, przed → 2028"), `${n1(r.k5)} → ${n1(r.k6.p50)} (${sp(r.k7)})`, tagE);
-    if (r.k8 != null) html += cell(tr("Розрив потреби, до → 2028","Need gap, before → 2028","Luka potrzeb, przed → 2028"), `${n2(r.k8)} → ${n2(r.k9.p50)} <span class="dm-q">(90%: ${n2(r.k9.p5)}–${n2(r.k9.p95)})</span>`, tagE);
+    if (!p.no_patients) html += cell(tr("Навантаження, до → 2028","Workload, before → 2028","Obciążenie, przed → 2028"), `${n1(r.k5)} → ${n1(r.k6.p50)} (${sp(r.k7)})`, tagE);
+    if (r.k8 != null) html += cell(tr("Розрив потреби, до → 2028","Need gap, before → 2028","Luka potrzeb, przed → 2028"), `${n2(r.k8)} → ${n2(r.k9.p50)} <span class="dm-q">(${tr("діапазон моделі","model range","zakres modelu")}: ${n2(r.k9.p5)}–${n2(r.k9.p95)})</span>`, tagE);
     if (r.k12) html += cell(tr("Операції у 2028","Operations in 2028","Operacje w 2028"), `−${pct(r.k12.value,1)} · ${r.k12.bottleneck === "anaest" ? tr("бракує анестезіологів","anaesthetists are the bottleneck","brakuje anestezjologów") : tr("бракує хірургів","surgeons are the bottleneck","brakuje chirurgów")}`, tagA);
     html += cell(tr("Довша черга до кінця 2028","Longer queue by end of 2028","Dłuższa kolejka do końca 2028"), UF.wk(r.wait_weeks), tagE);
     document.getElementById("dash-card").innerHTML = html + "</dl>";
     // table
     const cols = [["v", tr("Воєводство","Voivodeship","Województwo"), r => r.v, x => x],
       ["pop", p.children ? tr("Діти","Children","Dzieci") : tr("Населення","Population","Ludność"), r => r.pop, fmt],
-      ["patients", p.children ? tr("Проліковані","Treated","Leczeni") : tr("Пацієнти NFZ","NFZ patients","Pacjenci NFZ"), r => r.patients, fmt],
+      ...(p.no_patients ? [] : [["patients", p.children ? tr("Проліковані","Treated","Leczeni") : tr("Пацієнти NFZ","NFZ patients","Pacjenci NFZ"), r => r.patients, fmt]]),
       ...(p.has_deaths ? [["deaths", tr("Смерті","Deaths","Zgony"), r => r.deaths, fmt]] : []),
       ["docs", tr("Лікарі","Doctors","Lekarze") + (p.level === "B" ? "*" : ""), r => r.docs, fmt],
       ["k4", tr("Год/1000","Hours/1000","Godz./1000"), r => r.k4, fmt],
-      ["k5", tr("Навант.","Workload","Obciąż."), r => r.k5, n1], ["k6", tr("Навант. 2028","Workload 2028","Obciąż. 2028"), r => r.k6.p50, n1],
-      ...(p.has_deaths ? [["k8", tr("Розрив","Gap","Luka"), r => r.k8, n2], ["k9", tr("Розрив 2028","Gap 2028","Luka 2028"), r => r.k9.p50, n2]] : []),
+      ...(p.no_patients ? [] : [["k5", tr("Навант.","Workload","Obciąż."), r => r.k5, n1], ["k6", tr("Навант. 2028","Workload 2028","Obciąż. 2028"), r => r.k6.p50, n1]]),
+      ...(p.has_gap ? [["k8", tr("Розрив","Gap","Luka"), r => r.k8, n2], ["k9", tr("Розрив 2028","Gap 2028","Luka 2028"), r => r.k9.p50, n2]] : []),
       ...(p.surg ? [["k12", tr("Операції","Operations","Operacje"), r => -r.k12.value, v => pct(v,1)]] : [])];
-    const sc0 = st.sort && cols.find(c => c[0] === st.sort.k) ? st.sort : {k: p.has_deaths ? "k8" : "k5", d: -1};
-    const tr2 = rows.slice().sort((a, b) => { const c = cols.find(c => c[0] === sc0.k)[2]; const A = c(a), B = c(b); return (A > B ? 1 : A < B ? -1 : 0) * sc0.d; });
+    const sc0 = st.sort && cols.find(c => c[0] === st.sort.k) ? st.sort : {k: p.has_gap ? "k8" : p.no_patients ? "k4" : "k5", d: -1};
+    const tr2 = rows.slice().sort((a, b) => { const c = cols.find(c => c[0] === sc0.k)[2]; const A = c(a), B = c(b); return (typeof A === "string" ? A.localeCompare(B, LOC) : A > B ? 1 : A < B ? -1 : 0) * sc0.d; });
     const tbl = document.getElementById("dash-tbl");
     tbl.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c[0] === "v" ? "" : "n"}" data-k="${c[0]}" style="cursor:pointer">${c[1]}${c[0] === sc0.k ? (sc0.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>"
       + tr2.map(r => `<tr data-v="${r.v}" class="${r.v === st.v ? "is-sel" : ""}">` + cols.map(c => `<td class="${c[0] === "v" ? "" : "n"}">${c[3](c[2](r))}</td>`).join("") + "</tr>").join("") + "</tbody>";
@@ -679,7 +688,7 @@ const PL = D.paramLabels;
     // lead sentence (live): biggest gap in 2028 among the main pairs with deaths
     const lead = document.getElementById("dash-lead");
     if (lead && !lead.dataset.done){
-      const cands = DS.pairs.filter(q => q.main && q.has_deaths).map(q => { const top = q.rows.slice().sort((a, b) => b.k9.p50 - a.k9.p50)[0]; return [q, top]; }).sort((a, b) => b[1].k9.p50 - a[1].k9.p50)[0];
+      const cands = DS.pairs.filter(q => q.main && q.has_gap).map(q => { const top = q.rows.slice().sort((a, b) => b.k9.p50 - a.k9.p50)[0]; return [q, top]; }).sort((a, b) => b[1].k9.p50 - a[1].k9.p50)[0];
       if (cands){ const [q, t] = cands; lead.innerHTML = tr(`Найбільший розрив у 2028 році серед головних пар — <b>${NAMES[q.id][0].toLowerCase()}</b> у воєводстві <b>${t.v}</b>: ${n2(t.k9.p50)} (до закону ${n2(t.k8)}). Оберіть хворобу й воєводство, щоб побачити решту.`, `The largest gap in 2028 among the main pairs is <b>${NAMES[q.id][0].toLowerCase()}</b> in <b>${t.v}</b>: ${n2(t.k9.p50)} (before the law ${n2(t.k8)}). Pick a disease and a voivodeship to see the rest.`, `Największa luka w 2028 roku wśród głównych par to <b>${NAMES[q.id][0].toLowerCase()}</b> w województwie <b>${t.v}</b>: ${n2(t.k9.p50)} (przed ustawą ${n2(t.k8)}). Wybierz chorobę i województwo, by zobaczyć resztę.`) + " " + tagE; lead.dataset.done = 1; }
     }
   }

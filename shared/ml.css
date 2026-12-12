@@ -93,3 +93,5 @@
 #dash-note:empty{display:none}
 #dash-tbl td:first-child,#dash-tbl th:first-child{position:sticky;left:0;background:var(--ground)}
 @media(max-width:860px){.ml-dash-card dl>div{font-size:12.5px}}
+.ml-was{font-size:11px;color:var(--ink-3);text-decoration:line-through}
+.ml-seg[hidden]{display:none}
